@@ -1,0 +1,8 @@
+tmp/
+tests/
+serve.py
+package.json
+README.md
+.git/
+.gitignore
+.vercel/
