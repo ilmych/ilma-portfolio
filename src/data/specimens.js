@@ -441,7 +441,7 @@ export const APPLICATIONS_BUILT = [
     stack: 'Production · Node 22 · SQLite · Modular ESM · Docker',
     title: 'Timed exam & remediation runtime',
     appshot: {
-      src: './assets/appshot-timed-exam.png?v=18',
+      src: './assets/appshot-timed-exam.png?v=20',
       alt: 'Interface preview of the timed exam runtime showing a split reading passage and multiple-choice workspace, server timer, eliminated distractor, and bottom question navigation strip',
       caption: 'Interface preview (real app styles, synthetic sample text). Split stimulus/question workspace, server-clock header, choice eliminator, and question rail.',
     },
@@ -458,7 +458,7 @@ export const APPLICATIONS_BUILT = [
     stack: 'Production · Node 22 · Built-in node:sqlite · Zero npm deps',
     title: 'Zero-dependency language & hybrid grading runtime',
     appshot: {
-      src: './assets/appshot-hybrid-language.png?v=18',
+      src: './assets/appshot-hybrid-language.png?v=20',
       alt: 'Interface preview of the language craft web app showing a warm vellum workspace, highlighted comma-splice clause, revision editor, and Look back reference drawer',
       caption: 'Interface preview (real app styles, synthetic sample text). Warm vellum editor, highlighted target clause, and collapsible reference drawer.',
     },
@@ -475,9 +475,9 @@ export const APPLICATIONS_BUILT = [
     stack: 'Prototype · Python · Dual-graph engine · Golden-vector tests',
     title: 'Dual-graph adaptive reading prototype',
     appshot: {
-      src: './assets/appshot-dual-graph.png?v=18',
+      src: './assets/appshot-dual-graph.png?v=20',
       alt: 'Interface preview of the adaptive reading prototype showing a completed Lesson 2 card, a sequential module pathway with 2 of 5 read, a spaced look-back review pill, and a lime Lesson 3 Up next card with a Read button',
-      caption: 'Interface preview (real app styles, synthetic sample text). Completed lesson card, sequential module path (2/5 read), spaced look-back pill, and next-lesson Read button.',
+      caption: 'Interface preview (real app styles, synthetic sample text). Completed lesson card, 2/5 module path, spaced look-back, Read button.',
     },
     summary:
       'Grades 3-12 reading prototype built around one bet: comprehension depends on connected background knowledge. Every lesson maps to an explicit coordinate across a Domain Knowledge Graph and a 4-layer Comprehension-KC Graph.',
@@ -495,7 +495,7 @@ export const FIELD_NOTES = [
     title: 'Human QC on AI pipelines just trains you to keep building bad pipelines',
     body: [
       'Most teams run the same playbook for AI content: generate, send to human review, publish. They treat that middle step like responsible engineering, when really you\'re paying a tax because the generation step is too loose.',
-      'Every bug a reviewer catches is a check you never bothered to automate, so you end up leaning on the slowest, least consistent part of the whole setup. After human QC broke on me at scale once, I stopped trying to hire better reviewers and wrote automated checks. Catching errors by hand feels productive, until you realize you\'re fixing the same mistakes every week.',
+      'Every bug a reviewer catches is a check you never bothered to automate, so you end up leaning on the slowest, least consistent part of the whole setup. After human QC broke on me at scale once, I stopped trying to hire better reviewers and wrote automated checks instead. Catching errors by hand feels productive, until you realize you\'re fixing the same mistakes every week.',
     ],
   },
   {
@@ -519,7 +519,7 @@ export const FIELD_NOTES = [
     title: 'Your QC can pass every item and still ship a monoculture',
     body: [
       'A Georgetown team measured what each new essay adds to a pool of ideas. Humans kept widening it while GPT-4 added 2 to 8 times less, and the gap grew with the pool. They even pushed individual diversity above human level with parameter hacks and the pool still converged. Every essay looked fine on its own.',
-      'I run about 1,700 generation tasks a night across 42 courses and every gate scores one item at a time: correctness, style, blueprint coverage. None of them can see the whole bank drifting toward sameness. The method is open (BERT embeddings and a bootstrap), so you could put a pool-level diversity gate on an item bank right now. As far as I can tell, nobody does yet.',
+      'I run about 1,700 generation tasks a night across 42 courses and every gate we have scores one item at a time: correctness, style, blueprint coverage. None of them can see the whole bank drifting toward sameness. The method is open (BERT embeddings and a bootstrap), so you could put a pool-level diversity gate on an item bank right now. As far as I can tell, nobody does yet.',
     ],
   },
 ];

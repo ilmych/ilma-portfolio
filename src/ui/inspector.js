@@ -681,7 +681,7 @@ export function mountInspector(tabsRoot, stageRoot) {
           el('textarea', {
             className: 'input-area-sm',
             id: `${idPrefix}-fb-${k}`,
-            rows: '2',
+            rows: '3',
             placeholder: `Feedback when a student picks ${k}`,
             value: targetObj.feedback[k] || '',
             onInput: (e) => {
@@ -853,7 +853,7 @@ export function mountInspector(tabsRoot, stageRoot) {
           el('textarea', {
             className: 'input-area-sm',
             id: `edit-opt-${k}`,
-            rows: '2',
+            rows: '4',
             value: state.editableDraft.options[k] || '',
             onInput: (e) => {
               state.editableDraft.options[k] = e.target.value;

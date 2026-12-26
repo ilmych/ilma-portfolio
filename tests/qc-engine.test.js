@@ -18,6 +18,7 @@ import {
   APPLICATIONS_BUILT,
   FIELD_NOTES,
 } from '../src/data/specimens.js';
+import { SITE_CONFIG } from '../src/data/site-config.js';
 import {
   HYBRID_GRADER_PROMPT,
   gradeHybridResponse,
@@ -576,6 +577,9 @@ test('Voice, zero em-dash, safe-DOM, honest EdTech scope, and local confidential
     assert.ok(note.body.join(' ').includes("'"), `Note ${note.id} should keep natural contractions`);
   }
   assert.equal(findCheck(runDeterministicAudit(BASE_ITEM), 'DET-08').name, 'Rationale-Key Alignment');
+  for (const field of ['email', 'linkedinUrl', 'xUrl', 'substackUrl', 'githubUrl']) {
+    assert.ok(SITE_CONFIG[field], `SITE_CONFIG.${field} must be populated`);
+  }
   const publicFiles = [
     path.join(ROOT, 'index.html'),
     path.join(ROOT, 'styles.css'),
