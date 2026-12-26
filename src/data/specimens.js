@@ -1,20 +1,19 @@
 /**
- * 100% original synthetic EdTech assessment reconstructions modeled on real production QC failure classes,
- * anonymized application profiles with visual design snapshots, production patterns, and working notes.
+ * Synthetic EdTech assessment cases modeled on real QC failure classes,
+ * application profiles with interface previews, and short working notes.
  */
 
 export const SPECIMENS = [
   {
     id: 'case-01-contradiction',
-    code: 'CASE 01',
-    shortTitle: 'Sibling bank conflict',
+    tabLabel: '1. Sibling conflict',
     subject: 'Reading & history item bank',
-    runMode: 'Live in-browser engine',
-    headline: 'Two generated reading items quote the exact same passage sentence and key opposite historical conclusions.',
+    runMode: 'Live in browser',
+    headline: 'Two items quote the exact same passage sentence and key opposite answers.',
     whyItMatters:
-      'Single-item QC passes both questions cleanly. When two sibling items in the same passage set cite the same sentence to justify opposing answers, students hit direct contradictions within a single lesson.',
-    layerCaught: 'Layer 0 · Deterministic cross-item lint ($0, local JS)',
-    sourceTitle: 'Source Passage · 1848 Canal Lock Expansion Debate (synthetic)',
+      'Both questions pass every single-item check on their own. Put them in the same lesson and students hit a direct contradiction two questions apart.',
+    layerCaught: 'Layer 0 · DET-07 cross-item lint',
+    sourceTitle: 'Passage excerpt (synthetic)',
     sourceExcerpt:
       'During the 1848 legislative hearings on enlarging the western canal locks, state treasurers opposed issuing new debt. Ultimately, "the canal commission required local freight boards to fund lock expansion through tonnage tolls, not state bond levies," shifting construction costs directly onto commercial shipping.',
     highlightedSpan:
@@ -64,7 +63,7 @@ export const SPECIMENS = [
     pipelineStages: [
       {
         layer: 'Layer 0',
-        name: 'Cross-item sibling contradiction (DET-07)',
+        name: 'Cross-item sibling check (DET-07)',
         status: 'fail',
         note: 'Exact quoted passage span (1.00 overlap) across RDG-HIS-14 (key A: tonnage tolls) and RDG-HIS-19 (key C: state bond levies).',
       },
@@ -72,21 +71,20 @@ export const SPECIMENS = [
         layer: 'Action',
         name: 'Bank quarantine',
         status: 'fail',
-        note: 'Blocked before course publish; flagged for sibling reconciliation with zero LLM spend.',
+        note: 'Blocked before publish at $0 LLM spend until the conflicting sibling is fixed.',
       },
     ],
   },
 
   {
     id: 'case-02-multimodal',
-    code: 'CASE 02',
-    shortTitle: 'Chart–text mismatch',
-    subject: 'AP science & quantitative reading',
-    runMode: 'Scripted replay · illustrative trace',
-    headline: 'A polished biology data item passes text-only QC while the rendered lab chart trends in the opposite direction.',
+    tabLabel: '2. Chart mismatch',
+    subject: 'AP science & data reading',
+    runMode: 'Scripted replay',
+    headline: 'A biology item clears text-only QC while the rendered chart goes the opposite way.',
     whyItMatters:
-      'Science and quantitative reading generators routinely write fluent stems and rationales that misread plotted bars or invert peak values. Any text-only judge checks internal consistency and ships a factually wrong visual question.',
-    layerCaught: 'Layer 3 · Multimodal visual verifier (scripted replay)',
+      'Generators routinely write clean rationales that misread plotted bars or flip the peak trial. Any text-only judge checks internal agreement and ships a broken visual item.',
+    layerCaught: 'Layer 3 · Vision verifier',
     hasModeToggle: true,
     assessmentCard: {
       id: 'SCI-BIO-07',
@@ -105,38 +103,37 @@ export const SPECIMENS = [
       status: 'pass',
       badge: 'FALSE PASS · IMAGE UNSEEN',
       summary:
-        'Scripted replay of a text-only evaluator: the rendered SVG lab chart was omitted from the judge payload. Because the stem, keyed answer, and rationale agree with each other, the text judge stamped PASS.',
+        'Scripted replay of a text-only judge: the rendered SVG never entered the payload. Because the stem, keyed answer, and rationale agree with each other, the judge returned PASS.',
       findings: [
-        { label: 'Key-to-rationale alignment', status: 'pass', detail: 'Keyed option A (14 → 24 μmol/min, peak Trial 4) matches the authored rationale.' },
-        { label: 'Option structure & rigor', status: 'pass', detail: 'Item obeys schema, parallelism, and AP science terminology requirements.' },
-        { label: 'Rendered figure verification', status: 'warn', detail: 'SKIPPED — chart image bytes omitted from text-only judge payload.' },
+        { label: 'Key-to-rationale match', status: 'pass', detail: 'Keyed option A (14 -> 24 μmol/min, peak Trial 4) matches the authored rationale.' },
+        { label: 'Option structure', status: 'pass', detail: 'Item meets schema, parallelism, and AP science wording rules.' },
+        { label: 'Rendered figure check', status: 'warn', detail: 'Skipped: chart image bytes were never sent to the text-only judge.' },
       ],
     },
     multimodalVerdict: {
       status: 'fail',
       badge: 'FAIL · 2 VISUAL DEFECTS',
       summary:
-        'Scripted replay of a multimodal verifier inspecting the rendered SVG alongside the item: two direct numeric and directional contradictions block publication.',
+        'Scripted replay of a multimodal judge reading the rendered SVG alongside the item: two factual contradictions block release.',
       findings: [
-        { label: 'Trial 4 value mismatch', status: 'fail', detail: 'Figure renders Trial 4 rate at 11 μmol/min, contradicting keyed answer A and rationale ("peak of 24 μmol/min in Trial 4").' },
-        { label: 'Trend direction inverted', status: 'fail', detail: 'Rendered rate peaks in Trial 2 (22 μmol/min) and declines through Trial 3 (16) and Trial 4 (11) as the enzyme denatures, contradicting "increased steadily across all four trials."' },
-        { label: 'Release decision', status: 'fail', detail: 'Fail-closed quarantine: block publication until keyed answer, distractors, and rationale reconcile with rendered bar heights.' },
+        { label: 'Trial 4 value mismatch', status: 'fail', detail: 'Figure draws Trial 4 at 11 μmol/min, contradicting keyed answer A and the rationale ("peak of 24 μmol/min in Trial 4").' },
+        { label: 'Inverted trend', status: 'fail', detail: 'Rendered rate peaks at Trial 2 (22 μmol/min) and drops across Trial 3 (16) and Trial 4 (11), contradicting "increased steadily across all four trials."' },
+        { label: 'Release action', status: 'fail', detail: 'Quarantine until the keyed answer, distractors, and rationale match the plotted bars.' },
       ],
     },
   },
 
   {
     id: 'case-03-blindsolve',
-    code: 'CASE 03',
-    shortTitle: 'Key-hidden blind solve',
-    subject: 'Reading comprehension audit',
-    runMode: 'Live L0 + scripted L1 blind-solve replay',
-    headline: 'Every evaluated Layer 0 check passes, then two of three blind solvers pick rival option D over keyed B.',
+    tabLabel: '3. Blind solve',
+    subject: 'Reading comprehension',
+    runMode: 'Live L0 + scripted replay',
+    headline: 'Every Layer 0 check passes, then two of three blind solvers pick D over keyed B.',
     whyItMatters:
-      'When an LLM judge sees the answer key first, confirmation bias makes it rationalize a flawed key. Stripping the key and having independent model families solve the item blind catches dual-defensible questions before students hit them.',
-    layerCaught: 'Layer 1 · Cross-family blind solve (scripted replay)',
-    verdictLabel: 'FAIL · RIVAL_KEY_CONFLICT',
-    sourceTitle: 'Source Passage · Coastal Kelp Forest Recovery (synthetic)',
+      'Show a judge the answer key first and it will rationalize a bad key. Strip the key and have three model families solve the item blind to catch two-right-answers bugs.',
+    layerCaught: 'Layer 1 · Cross-family blind solve',
+    verdictLabel: 'FAIL · RIVAL KEY',
+    sourceTitle: 'Passage excerpt (synthetic)',
     sourceExcerpt:
       'Long-term surveys along the northern reef trace kelp forest recovery to two coupled mechanisms. Reintroduced sea otters sharply reduced dense purple-urchin barrens that had grazed down juvenile holdfasts, while seasonal cold-water upwelling currents delivered dissolved nitrates that accelerated kelp spore recruitment across cleared rock.',
     item: {
@@ -164,52 +161,51 @@ export const SPECIMENS = [
         solver: 'Blind Solver A (Family 1)',
         pick: 'D',
         matchesKey: false,
-        reasoning: 'Selects D: the passage explicitly states that cold-water upwelling currents delivered nitrates that accelerated kelp spore recruitment. Both B and D are directly supported.',
+        reasoning: 'Picks D: the passage explicitly states that cold-water upwelling currents accelerated kelp spore recruitment. Both B and D are directly supported.',
       },
       {
         solver: 'Blind Solver B (Family 2)',
         pick: 'D',
         matchesKey: false,
-        reasoning: 'Selects D: the stem asks for "which factor" without narrowing to biotic predation, leaving D verbatim supported alongside B.',
+        reasoning: 'Picks D: the stem asks for "which factor" without narrowing to predation, so D is supported verbatim alongside B.',
       },
       {
         solver: 'Blind Solver C (Family 3)',
         pick: 'B',
         matchesKey: true,
-        reasoning: 'Selects B as the first mechanism listed, while flagging that D is equally defensible from the same sentence.',
+        reasoning: 'Picks B as the first mechanism named, while noting that D is equally defensible from the same sentence.',
       },
     ],
     pipelineStages: [
       {
         layer: 'Layer 0',
-        name: 'Live deterministic item checks (DET-01..09)',
+        name: 'Deterministic checks (DET-01..09, live)',
         status: 'pass',
-        note: 'Surface passes cleanly — valid 4-option schema, distinct choices, balanced option lengths, aligned rationale, distinct feedback.',
+        note: 'Surface passes cleanly: valid schema, distinct options, balanced lengths, aligned rationale, distinct feedback.',
       },
       {
         layer: 'Layer 1',
-        name: '3-family key-hidden blind solve (scripted replay)',
+        name: '3-family blind solve (scripted replay)',
         status: 'fail',
-        note: 'Key agreement: 1/3 (two families picked rival option D). Stem fails single-defensible-answer bar.',
+        note: 'Key agreement: 1/3 (two families picked rival option D). Fails single-defensible-answer bar.',
       },
       {
         layer: 'Action',
         name: 'Item quarantine',
         status: 'fail',
-        note: 'Blocked before student release; routed for distractor rewrite so exactly one option is supported.',
+        note: 'Blocked before student release; routed for distractor rewrite so only one option holds.',
       },
     ],
   },
 
   {
     id: 'case-04-editable',
-    code: 'CASE 04',
-    shortTitle: 'Live item gate',
-    subject: 'Editable assessment draft',
-    runMode: 'Live in-browser engine',
+    tabLabel: '4. Live editor',
+    subject: 'Editable draft item',
+    runMode: 'Live in browser',
     whyItMatters:
-      'Every check below runs live in your browser on each edit: catching option-length cueing (U3/U4), ungrounded passage quotes, leaked placeholders, missing figure attachments, rationale-vs-key contradictions, and canned distractor feedback at $0.',
-    layerCaught: 'Layer 0 · Live browser engine ($0, local JS)',
+      'Every check runs live in your browser on each edit: option-length cueing (U3/U4), ungrounded quotes, leaked placeholders, missing figures, key-vs-rationale drift, and canned feedback at $0.',
+    layerCaught: 'Layer 0 · DET-01 to DET-09',
     editable: true,
     item: {
       id: 'SCI-ENV-12',
@@ -256,15 +252,14 @@ export const SPECIMENS = [
 
   {
     id: 'case-05-monoculture',
-    code: 'CASE 05',
-    shortTitle: 'Bank monoculture',
-    subject: 'Generated question-bank drift',
-    runMode: 'Live in-browser engine',
-    headline: 'All four generated biology items pass every single-item check live — while the bank collapses onto one template.',
+    tabLabel: '5. Bank drift',
+    subject: 'Question-bank diversity',
+    runMode: 'Live in browser',
+    headline: 'All four biology items pass single-item QC live while the bank collapses onto one template.',
     whyItMatters:
-      'Single-item QC cannot see pool coverage. When a generator fills a lesson bank by swapping one organelle noun inside the same stem skeleton, every item passes individually while the student experience becomes repetitive.',
-    layerCaught: 'Layer 3 · Live pool diversity audit (learner-facing text only)',
-    verdictLabel: 'FAIL · POOL_MONOCULTURE_DRIFT',
+      'Single-item checks cannot see the bank around the item. Swap one organelle noun inside the same stem skeleton and every question passes while the lesson turns repetitive.',
+    layerCaught: 'Layer 3 · Pool diversity check',
+    verdictLabel: 'FAIL · MONOCULTURE',
     poolItems: [
       {
         id: 'BIO-101',
@@ -344,7 +339,7 @@ export const SPECIMENS = [
 
 export const SANDBOX_TEMPLATES = {
   broken: {
-    label: 'Broken draft item',
+    label: 'Broken draft',
     item: {
       id: 'CUSTOM-01',
       stem: 'Based on the diagram above, why does stomatal closure slow carbon fixation during drought?',
@@ -414,7 +409,7 @@ export const SANDBOX_TEMPLATES = {
     },
   },
   clean: {
-    label: 'Clean verified item',
+    label: 'Clean item',
     item: {
       id: 'CUSTOM-CLEAN-01',
       stem: 'According to the passage, why do desert kangaroo rats survive without drinking standing water?',
@@ -443,181 +438,88 @@ export const SANDBOX_TEMPLATES = {
 export const APPLICATIONS_BUILT = [
   {
     id: 'app-timed-exam',
-    index: 'APP 01',
-    status: 'PRODUCTION',
-    stack: 'Node 22 · SQLite · Modular ESM · Docker',
-    title: 'Stateful Timed-Session & Remediation Runtime',
+    stack: 'Production · Node 22 · SQLite · Modular ESM · Docker',
+    title: 'Timed exam & remediation runtime',
     appshot: {
-      src: './assets/appshot-timed-exam.png?v=16',
-      alt: 'Illustrative visual mockup built in the Timed Exam Runtime design system showing a warm-white split workspace, forest-green timer and selected option, choice eliminator, and bottom question navigation rail with abstracted copy',
-      caption: 'Visual mockup (app design system, abstracted copy) · Off-white canvas, forest-pine accents, split stimulus/item workspace, server-clock rail',
+      src: './assets/appshot-timed-exam.png?v=18',
+      alt: 'Interface preview of the timed exam runtime showing a split reading passage and multiple-choice workspace, server timer, eliminated distractor, and bottom question navigation strip',
+      caption: 'Interface preview (real app styles, synthetic sample text). Split stimulus/question workspace, server-clock header, choice eliminator, and question rail.',
     },
     summary:
-      'Production EdTech web application built for timed standardized exams, targeted daily remediation loops, and gated practice tests—engineered so flaky school networks and client clocks never corrupt student progress or credit.',
-    details: [
-      {
-        label: 'State integrity',
-        text: 'Server-controlled module deadlines, fail-safe answer queues (failed saves block voluntary submission until persisted), automatic idle-session closure, and deterministic catch-up routing across enrollment changes.',
-      },
-      {
-        label: 'Event reconciliation',
-        text: 'Transactional practice records paired with an idempotent telemetry outbox separating scored XP credit from timed-assessment duration tracking.',
-      },
-      {
-        label: 'Release verification',
-        text: 'Contract and unit suites paired with isolated headless browser walks on synthetic test accounts before staging and production releases.',
-      },
+      'Production EdTech web app for timed standardized exams, daily remediation loops, and gated practice tests. Built so flaky school Wi-Fi and wrong laptop clocks never corrupt progress or scored credit.',
+    points: [
+      'Server-owned module deadlines, queued answer saves that block submission until persisted, idle-session auto-close, and catch-up routing across enrollment changes.',
+      'Transactional practice records paired with an idempotent telemetry outbox separating scored XP from timed duration.',
+      'Unit and contract tests plus headless browser walks on synthetic test accounts before staging and production deploys.',
     ],
   },
   {
     id: 'app-hybrid-runtime',
-    index: 'APP 02',
-    status: 'PRODUCTION',
-    stack: 'Node 22 · Built-in node:sqlite · Zero npm deps',
-    title: 'Zero-Dependency Authoring & Hybrid Grading Runtime',
+    stack: 'Production · Node 22 · Built-in node:sqlite · Zero npm deps',
+    title: 'Zero-dependency language & hybrid grading runtime',
     appshot: {
-      src: './assets/appshot-hybrid-language.png?v=16',
-      alt: 'Illustrative visual mockup built in the Language Craft app design system showing warm vellum surfaces, cobalt primary controls, Grade/XP header, amber clause highlight, revision box, and Look back reference drawer with abstracted copy',
-      caption: 'Visual mockup (app design system, abstracted copy) · Warm vellum ground, cobalt controls, amber clause highlight, Look back reference drawer',
+      src: './assets/appshot-hybrid-language.png?v=18',
+      alt: 'Interface preview of the language craft web app showing a warm vellum workspace, highlighted comma-splice clause, revision editor, and Look back reference drawer',
+      caption: 'Interface preview (real app styles, synthetic sample text). Warm vellum editor, highlighted target clause, and collapsible reference drawer.',
     },
     summary:
-      'Content-driven grades 9–12 language and sentence-craft web application built with zero external npm dependencies so curriculum authors drop structured JSON lesson packs into the repo, validate every schema and rule upfront, and ship straight into a rule-first + LLM grading loop.',
-    details: [
-      {
-        label: 'Self-service schema runtime',
-        text: 'Deterministic pre-merge validator checks every unit, skill edge, interaction shape, and mastery form in seconds—removing engineering bottlenecks for curriculum teams.',
-      },
-      {
-        label: 'Deterministic-first grading',
-        text: 'Strict canonical rules and known-error detectors resolve listed revisions at $0 with instant targeted feedback. Unlisted phrasing and semantic edge cases escalate to the rubric LLM.',
-      },
+      'Grades 9-12 sentence-craft web app written with zero external npm dependencies. Curriculum authors drop structured JSON lesson packs into the repo, run a deterministic schema validator in seconds, and ship into a rule-first + LLM grading loop.',
+    points: [
+      'Pre-merge validator checks every unit, skill edge, interaction shape, and mastery form so curriculum updates stop waiting on engineering.',
+      'Deterministic rules and known-error checks grade listed revisions at $0 with instant feedback. Unlisted phrasing escalates to the rubric LLM.',
     ],
     hasLiveHybridGrader: true,
   },
   {
     id: 'app-dual-graph',
-    index: 'APP 03',
-    status: 'ARCHITECTURE PROTOTYPE',
-    stack: 'Python · Dual-Graph Engine · Golden-Vector Tests',
-    title: 'Dual-Graph Adaptive Reading & Diagnostic Engine',
+    stack: 'Prototype · Python · Dual-graph engine · Golden-vector tests',
+    title: 'Dual-graph adaptive reading prototype',
     appshot: {
-      src: './assets/appshot-dual-graph.png?v=16',
-      alt: 'Illustrative visual mockup built in the Adaptive Reading Engine design system showing warm cream flat cards, electric-lime frontier action pill, mint retained mastery badge, lesson view, and sequential module pathway with abstracted copy',
-      caption: 'Visual mockup (app design system, abstracted copy) · Warm cream cards, 22px radii, electric-lime frontier CTA, sequential module pathway & spaced look-back',
+      src: './assets/appshot-dual-graph.png?v=18',
+      alt: 'Interface preview of the adaptive reading prototype showing a completed Lesson 2 card, a sequential module pathway with 2 of 5 read, a spaced look-back review pill, and a lime Lesson 3 Up next card with a Read button',
+      caption: 'Interface preview (real app styles, synthetic sample text). Completed lesson card, sequential module path (2/5 read), spaced look-back pill, and next-lesson Read button.',
     },
     summary:
-      'Adaptive grades 3–12 reading platform built on the thesis that comprehension depends on connected background knowledge. Crosses a Domain Knowledge Graph with a 4-layer Comprehension-KC Graph so every lesson maps to an explicit coordinate (domain × layer × KC) tied to a per-learner state model.',
-    details: [
-      {
-        label: 'Traceable repair loop',
-        text: 'A missed comprehension check resolves to either a missing background schema or a specific meaning-relationship layer, dispatching targeted pre-teach and repair micro-units.',
-      },
-      {
-        label: 'Four integrated surfaces',
-        text: 'Reader (deliver), Coach (diagnose & repair), Graph (curriculum & learner state), and Studio (fail-closed generation + external QC gating).',
-      },
-      {
-        label: 'Verification harness',
-        text: 'Built end to end with versioned schema snapshots, spaced-retrieval progression rules, and golden-vector regression tests.',
-      },
+      'Grades 3-12 reading prototype built around one bet: comprehension depends on connected background knowledge. Every lesson maps to an explicit coordinate across a Domain Knowledge Graph and a 4-layer Comprehension-KC Graph.',
+    points: [
+      'A missed comprehension check traces back to either a missing background schema or a specific meaning-relationship layer, then dispatches a short pre-teach or repair unit.',
+      'Four surfaces wired to one state model: Reader (deliver), Coach (diagnose and repair), Graph (curriculum state), and Studio (fail-closed generation plus external QC).',
+      'Pinned with versioned schema snapshots, spaced-retrieval progression rules, and golden-vector regression tests.',
     ],
-  },
-];
-
-export const CASE_STUDIES = [
-  {
-    index: '01',
-    tag: 'MULTI-MODEL VERIFICATION',
-    title: 'Cross-family generation and blind solving',
-    metric: '46% / 38% / 16%',
-    metricLabel: 'Winning slot share across three frontier model families',
-    problem:
-      'Single-model item generators inherit self-enhancement bias: a model grades its own distractors generously and repeats the same blind spots across lessons.',
-    architecture:
-      'Generate competing assessment drafts across model families on identical curriculum specs, then route every item to an independent critic from another family with the answer key stripped.',
-    outcome:
-      'No single model family won half of the verified slots in blind scoring. Head-to-head evaluation exposed a 9-point gap (on a 100-point rubric) that qualitative review missed.',
-  },
-  {
-    index: '02',
-    tag: 'DETERMINISTIC PRE-FILTERS',
-    title: 'Zero-cost code gates ahead of LLM judges',
-    metric: '~47%',
-    metricLabel: 'Judge spend cut by running deterministic gates first',
-    problem:
-      'Sending malformed JSON, length-cued keys, duplicate options, ungrounded passage quotes, and sibling contradictions to an LLM burns tokens on checks that code runs faster with zero variance.',
-    architecture:
-      'Move repeatable structural, citation, option-parallelism (U3/U4), and cross-item contradiction rules into Layer 0 code. Only items clearing Layer 0 reach split 1-criterion-per-call LLM gates.',
-    outcome:
-      'Deterministic gates cut judge spend by nearly half across the batch and keep paid model calls focused on semantic validity and visual diagram inspection.',
-  },
-  {
-    index: '03',
-    tag: 'REGRESSION & CALIBRATION',
-    title: 'Frozen archetype panels for essay-grader drift',
-    metric: '60 / 60',
-    metricLabel: 'Exact score replays across six fixed student archetypes',
-    problem:
-      'Rubric prompts and model checkpoints drift quietly. Without fixed anchor essays spanning formulaic keyword-stuffing through genuine rhetorical analysis, looser grading ships unnoticed.',
-    architecture:
-      'Lock six calibrated anchor submissions representing distinct scoring bands and failure modes, and replay them on every prompt or model update before release.',
-    outcome:
-      'Sixty consecutive replays held exact scores across all six bands: formulaic keyword-spotting stayed near zero, deep analysis held top marks, and decorative jargon earned no halo.',
-  },
-  {
-    index: '04',
-    tag: 'UNATTENDED NIGHTLY BUILDS',
-    title: 'Encoding editorial judgment upstream for overnight runs',
-    metric: '~1,700 / night',
-    metricLabel: 'Automated generation tasks across 40+ subject tracks',
-    problem:
-      'Manual curriculum-review queues cap throughput and drift across reviewers with no replayable audit trail. Keeping human cleanup at runtime subsidizes weak upstream gates.',
-    architecture:
-      'Encode subject-matter judgment once into binary, fail-closed gates with disk checkpoints and explicit stop bars. Rejected drafts quarantine automatically.',
-    outcome:
-      'Large EdTech course builds run overnight on strict pass bars, moving human effort out of repetitive item triage and into tighter upstream verification.',
   },
 ];
 
 export const FIELD_NOTES = [
   {
-    id: 'note-judge',
-    num: '01',
-    title: 'The judge is the system',
-    lead: 'Put editorial judgment into the verifier once, upstream. Stop renting human review at runtime.',
+    id: 'note-human-qc',
+    title: 'Human QC on AI pipelines just trains you to keep building bad pipelines',
     body: [
-      'A human review checkpoint in the middle of an AI content pipeline is another drifting grader with no per-call audit log. Two reviewers score the same borderline question differently, and you can never replay their judgment after a prompt changes.',
-      'Fail-closed gates put the risk asymmetry on the right side: a false fail costs a few cents to regenerate, while a false pass ships a broken item straight to students.',
+      'Most teams run the same playbook for AI content: generate, send to human review, publish. They treat that middle step like responsible engineering, when really you\'re paying a tax because the generation step is too loose.',
+      'Every bug a reviewer catches is a check you never bothered to automate, so you end up leaning on the slowest, least consistent part of the whole setup. After human QC broke on me at scale once, I stopped trying to hire better reviewers and wrote automated checks. Catching errors by hand feels productive, until you realize you\'re fixing the same mistakes every week.',
     ],
   },
   {
-    id: 'note-fluency',
-    num: '02',
-    title: 'Fluency optimizes for sounding true',
-    lead: 'Language models predict what is probable to be said next, which diverges from what is right.',
+    id: 'note-verifiability',
+    title: 'Verifiability matters more than accuracy once a pipeline hits production',
     body: [
-      'Code has a compiler and a test suite. High-stakes educational prose—passages, test items, rationales, rubric feedback—has neither. A smooth rationale paired with an inverted lab chart or a rival second answer looks fine on a quick skim.',
-      'Prompting one model harder rarely fixes this. Separate the generator from the critic, strip the answer key during blind solving, pass rendered images whenever an item cites a figure, and surface disagreement across models.',
+      'Most teams pick models off accuracy benchmarks, then get stuck when they try to run them at scale. Across the 18+ pipelines I\'ve built, the ones that scale all let you catch a bad output without a human reading every item.',
+      'Math has a checkable answer, code runs or fails, a QC rubric passes or blocks. The pipelines that stall are the ones where wrong output still looks fluent and reasonable. If you can\'t tell when the model missed, you haven\'t finished designing the pipeline yet.',
     ],
   },
   {
-    id: 'note-crutch',
-    num: '03',
-    title: 'Human QC trains you to build worse pipelines',
-    lead: 'Every recurring defect caught by a human editor is an automated gate you failed to build.',
+    id: 'note-roll-your-own',
+    title: '"Don\'t roll your own" aged badly once LLMs entered the stack',
     body: [
-      'Teams brag about how many flaws their review queue catches before launch. That celebrates the wrong layer. When length-cued keys, ungrounded quotes, or canned feedback keep reaching editors, the pipeline has learned to depend on manual cleanup.',
-      'Treat every real human catch as a bug report against the gate: write the deterministic lint or single-criterion check so that failure class stops clearing the pipeline.',
+      'You shouldn\'t roll your own crypto because one subtle mistake breaks everything and you need deep specialists to spot it. Somehow that turned into a blanket rule against building your own tooling at all.',
+      'For AI pipelines that reflex hurts you. I wrote my own QC logic, validation layers, and generation constraints because a generic library has no idea what my failure modes look like or where a course goes wrong. Grabbing an off-the-shelf package saves setup time up front, then costs you in fit later. When bad validation puts wrong material in front of a student, knowing your own failure modes matters more than saving a week.',
     ],
   },
   {
     id: 'note-monoculture',
-    num: '04',
-    title: 'Pass every item, ship a monoculture',
-    lead: 'Single-item checks cannot see an entire question bank collapsing onto one repeated template.',
+    title: 'Your QC can pass every item and still ship a monoculture',
     body: [
-      'Every question in a bank can pass schema, factual, and rubric gates individually while the batch converges on the same stem frame. Empirical studies of LLM writing pools (Moon, Green & Kushlev; Anderson et al., 2024) show that model-generated pools add far less marginal diversity per new addition than human pools, even when single-item diversity is tuned up.',
-      'Verification needs two altitudes: item-level correctness and bank-level coverage. Measuring pairwise overlap, opening-stem reuse, and cross-item span contradictions catches drift that single-item judges never see.',
+      'A Georgetown team measured what each new essay adds to a pool of ideas. Humans kept widening it while GPT-4 added 2 to 8 times less, and the gap grew with the pool. They even pushed individual diversity above human level with parameter hacks and the pool still converged. Every essay looked fine on its own.',
+      'I run about 1,700 generation tasks a night across 42 courses and every gate scores one item at a time: correctness, style, blueprint coverage. None of them can see the whole bank drifting toward sameness. The method is open (BERT embeddings and a bootstrap), so you could put a pool-level diversity gate on an item bank right now. As far as I can tell, nobody does yet.',
     ],
   },
 ];

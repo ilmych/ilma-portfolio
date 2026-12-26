@@ -6,25 +6,25 @@
 
 export const HYBRID_GRADER_PROMPT = {
   id: 'HYBRID-LANG-01',
-  taskLabel: 'Comma-Splice Revision · Hybrid Rule-First Grader',
+  taskLabel: 'Comma splice',
   sourceSentence:
     'The sensor failed during calibration, the backup unit took over immediately.',
   instruction:
-    'Fix the comma splice below—strictly verified repairs and known mechanical defects grade locally at $0; novel rewrites escalate to the LLM rubric.',
+    'Fix the comma splice above. Verified patterns and known mechanical errors grade locally at $0. Unlisted rewrites escalate to the LLM rubric.',
   presets: [
     {
       id: 'accept',
-      label: 'Canonical fix ($0 accept)',
+      label: 'Canonical fix ($0)',
       text: 'The sensor failed during calibration; the backup unit took over immediately.',
     },
     {
       id: 'known-error',
-      label: 'Known error ($0 diagnosis)',
+      label: 'Known error ($0)',
       text: 'The sensor failed during calibration, the backup unit took over immediately.',
     },
     {
       id: 'escalate',
-      label: 'Novel phrasing (LLM escalate)',
+      label: 'Novel rewrite (LLM)',
       text: 'Immediately after the primary sensor failed during calibration, control shifted to the backup unit.',
     },
   ],
@@ -37,23 +37,15 @@ function normalizeOuterQuotesAndSpaces(text) {
     .trim();
 }
 
-// Strict case-sensitive, punctuation-exact canonical repairs (zero mechanics regressions accepted).
 const CANONICAL_ACCEPTS = [
-  // Semicolon join
   /^The sensor failed during calibration; the backup unit took over immediately\.$/,
-  // Two sentences (period + capitalized second sentence)
   /^The sensor failed during calibration\. The backup unit took over immediately\.$/,
-  // Coordinating conjunction (so / and)
   /^The sensor failed during calibration, (?:so|and) the backup unit took over immediately\.$/,
-  // Conjunctive adverb with semicolon + comma
   /^The sensor failed during calibration; (?:therefore|consequently|as a result), the backup unit took over immediately\.$/,
-  // Leading subordinating clause
   /^(?:When|After|Because|Since) the sensor failed during calibration, the backup unit took over immediately\.$/,
-  // Trailing subordinating clause
   /^The backup unit took over immediately (?:when|after|because|since) the sensor failed during calibration\.$/,
 ];
 
-// Unambiguous mechanical errors only (semantic choices like ", but" escalate to LLM rubric).
 const KNOWN_ERROR_RULES = [
   {
     code: 'ERR_COMMA_SPLICE_UNCHANGED',
@@ -61,7 +53,7 @@ const KNOWN_ERROR_RULES = [
       /^the sensor failed during calibration,\s*the backup unit took over immediately\.?$/i.test(s),
     headline: 'Comma splice still present',
     diagnosis:
-      'Two independent clauses remain joined by a bare comma. Use a semicolon, a period, ", so", or a subordinating clause.',
+      'Two independent clauses are still joined by a bare comma. Use a semicolon, a period, ", so", or a subordinating clause.',
   },
   {
     code: 'ERR_FUSED_RUNON',
@@ -69,7 +61,7 @@ const KNOWN_ERROR_RULES = [
       /^the sensor failed during calibration\s+the backup unit took over immediately\.?$/i.test(s),
     headline: 'Fused run-on sentence',
     diagnosis:
-      'Removing the comma without adding a clause boundary merges two independent clauses into a run-on.',
+      'Dropping the comma without adding a clause boundary merges two independent clauses into a run-on.',
   },
   {
     code: 'ERR_MISSING_CAPITAL_AFTER_PERIOD',
@@ -93,14 +85,14 @@ const KNOWN_ERROR_RULES = [
       /^the sensor failed during calibration,\s*(?:however|therefore|consequently|thus),?\s+the backup unit took over immediately\.?$/i.test(s),
     headline: 'Conjunctive adverb comma splice',
     diagnosis:
-      'Conjunctive adverbs ("therefore", "however", "consequently") cannot join two independent clauses after a comma—place a semicolon before them.',
+      'Conjunctive adverbs ("therefore", "however", "consequently") cannot join two independent clauses after a comma. Put a semicolon before them.',
   },
   {
     code: 'ERR_MISSING_END_PUNCTUATION',
     test: (s) => !s.endsWith('.') && CANONICAL_ACCEPTS.some((re) => re.test(`${s}.`)),
     headline: 'Missing terminal period',
     diagnosis:
-      'Clause boundary is fixed, but the revised sentence needs a closing period.',
+      'The clause boundary is fixed, but the revised sentence needs a closing period.',
   },
   {
     code: 'ERR_TOO_SHORT_FRAGMENT',
@@ -111,10 +103,6 @@ const KNOWN_ERROR_RULES = [
   },
 ];
 
-/**
- * Grade a response through strict Layer 0 deterministic rules first; escalate all
- * novel phrasing and semantic/stylistic judgments to the LLM rubric.
- */
 export function gradeHybridResponse(rawInput) {
   const start = typeof performance !== 'undefined' ? performance.now() : Date.now();
   const input = normalizeOuterQuotesAndSpaces(rawInput);
@@ -127,7 +115,7 @@ export function gradeHybridResponse(rawInput) {
       ruleId: 'INPUT_EMPTY',
       badge: 'AWAITING INPUT · $0',
       headline: 'Enter a revision to test routing',
-      detail: 'Type a revised sentence or pick a preset on the left to inspect deterministic vs. LLM routing.',
+      detail: 'Type a revised sentence or pick a preset on the left.',
       llmTokens: 0,
       costUsd: 0,
       elapsedMs,
@@ -142,9 +130,9 @@ export function gradeHybridResponse(rawInput) {
         verdict: 'pass',
         ruleId: 'RULE_CANONICAL_ACCEPT',
         badge: 'DETERMINISTIC PASS · $0',
-        headline: 'Matched verified acceptance pattern locally.',
+        headline: 'Matched verified pattern locally.',
         detail:
-          'Separates the two independent clauses cleanly with exact punctuation and capitalization. Graded in-process with zero model tokens.',
+          'Separates the two independent clauses cleanly with exact punctuation and capitalization. Graded locally with zero model tokens.',
         llmTokens: 0,
         costUsd: 0,
         elapsedMs,
@@ -175,9 +163,9 @@ export function gradeHybridResponse(rawInput) {
     verdict: 'escalate',
     ruleId: 'ROUTE_LLM_RUBRIC',
     badge: 'ESCALATE TO LLM RUBRIC',
-    headline: 'Outside strict rule bank — routed to rubric LLM.',
+    headline: 'Outside strict rule bank. Routed to rubric LLM.',
     detail:
-      'Does not match a strict canonical pattern or known mechanical error. Only responses reaching this branch invoke the rubric model, keeping deterministic matches and known errors at $0.',
+      'Does not match a strict canonical pattern or known mechanical error. Only responses reaching this branch call the rubric model.',
     llmTokens: '~380 est.',
     costUsd: 0.002,
     elapsedMs,

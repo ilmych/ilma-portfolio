@@ -1,7 +1,6 @@
 /**
- * Deterministic EdTech Assessment Verification Engine, Pool Diversity Analyzer,
- * and Illustrative Calibration Model.
- * Pure ES module with zero DOM dependencies — works identically in browser and Node tests.
+ * Deterministic EdTech Assessment Verification Engine and Pool Diversity Analyzer.
+ * Pure ES module with zero DOM dependencies: runs identically in browser and Node tests.
  */
 
 export const VALID_KEYS = new Set(['A', 'B', 'C', 'D']);
@@ -396,7 +395,7 @@ export function findPlaceholderLeak(text, { allowBlankUnderscores = false } = {}
     }
   }
 
-  // 2. Angle-bracket placeholders (<student_name>, <INSERT>, excluding HTML tags) — strictly O(n)
+  // 2. Angle-bracket placeholders (<student_name>, <INSERT>, excluding HTML tags), strictly O(n)
   if (cleaned.includes('<') && cleaned.includes('>')) {
     const angleRe = /<[ \t]{0,3}\/?[ \t]{0,3}([a-zA-Z][a-zA-Z0-9 _.-]{1,40})[ \t]{0,3}>/g;
     let am;
@@ -457,7 +456,7 @@ const PRE_QUOTE_PREP_ATTR_RE = new RegExp(
 const QUOTING_CONNECTOR_END_RE =
   /(?:\b(?:says?|states?|reads?|writes?|wrote|quotes?|cites?|mentions?|specifies|notes?|explains?|argues?|claims?|reports?|observes?|describes?|establishes?|confirms?|puts\s+it|stipulates?|requires?|provides?|(?:includes?|contains?|uses?)\s+the\s+(?:line|phrase|word|clause|wording|sentence|words))(?:\s+that)?(?:[ \t]{0,4}[,:])?|\b(?:lines?|section|paragraph)\s+\d+(?:[-–]\d+)?(?:[ \t]{0,4}[,:])?(?:\s+the\s+(?:word|phrase|line|sentence|expression))?|:)$/i;
 const POST_QUOTE_ATTR_RE = new RegExp(
-  `^(?:[ \\t]{0,4}[,—–-]\\s*|\\s*)(?:(?:as\\s+per|according\\s+to|per|from|in)(?:\\s+(?:the|this))?(?:\\s+[a-z0-9'’.-]+){0,4}\\s+${SOURCE_NOUN_PATTERN}\\b|\\([^)\\n]{0,60}\\b${SOURCE_NOUN_PATTERN}\\b[^)\\n]{0,40}\\))`,
+  `^(?:[ \\t]{0,4}[,\u2014\u2013-]\\s*|\\s*)(?:(?:as\\s+per|according\\s+to|per|from|in)(?:\\s+(?:the|this))?(?:\\s+[a-z0-9'’.-]+){0,4}\\s+${SOURCE_NOUN_PATTERN}\\b|\\([^)\\n]{0,60}\\b${SOURCE_NOUN_PATTERN}\\b[^)\\n]{0,40}\\))`,
   'i'
 );
 
@@ -939,8 +938,8 @@ export function runDeterministicAudit(item) {
         status: 'skip',
         summary:
           maxW <= 5 && hasAll4
-            ? `Not evaluated — short-phrase options (max ${maxW} words) are exempt from length-cueing ratios.`
-            : 'Not evaluated — requires 4 non-empty options and a valid key.',
+            ? `Not evaluated: short-phrase options (max ${maxW} words) are exempt from length-cueing ratios.`
+            : 'Not evaluated: requires 4 non-empty options and a valid key.',
         evidence: [],
       });
     } else {
@@ -955,12 +954,12 @@ export function runDeterministicAudit(item) {
       const issues = [];
       if (keyRatio > 1.35 && keyEntry.n - meanDist >= 4) {
         issues.push(
-          `Keyed option ${correctKey} (${keyEntry.n} words) is ${keyRatio.toFixed(2)}× the mean distractor length (${meanDist.toFixed(1)} words) — length-cueing violation (limit ≤ 1.35×).`
+          `Keyed option ${correctKey} (${keyEntry.n} words) is ${keyRatio.toFixed(2)}× the mean distractor length (${meanDist.toFixed(1)} words): length-cueing violation (limit ≤ 1.35×).`
         );
       }
       if (distRatio > 1.5 && longestDist.n - keyEntry.n >= 5) {
         issues.push(
-          `Distractor ${longestDist.k} (${longestDist.n} words) is ${distRatio.toFixed(2)}× the keyed answer (${keyEntry.n} words) — non-parallel option length (limit ≤ 1.50×).`
+          `Distractor ${longestDist.k} (${longestDist.n} words) is ${distRatio.toFixed(2)}× the keyed answer (${keyEntry.n} words): non-parallel option length (limit ≤ 1.50×).`
         );
       }
       const failed = issues.length > 0;
@@ -992,7 +991,7 @@ export function runDeterministicAudit(item) {
         name: 'Grounded Passage Citations',
         severity: 'major',
         status: 'skip',
-        summary: 'Not evaluated — stem and rationale contain no attributed passage citations.',
+        summary: 'Not evaluated: stem and rationale contain no attributed passage citations.',
         evidence: [],
       });
     } else if (!passage) {
@@ -1070,7 +1069,7 @@ export function runDeterministicAudit(item) {
     }
 
     const failed = evidence.length > 0;
-    let summary = 'Self-contained item — no unattached figure, graph, or passage reference matched.';
+    let summary = 'Self-contained item: no unattached figure, graph, or passage reference matched.';
     if (failed) {
       if (refs.visual && !hasVisualAsset && refs.passage && !hasSubstantivePassage) {
         summary = 'Item references both an unattached visual figure and an unattached passage stimulus.';
@@ -1106,7 +1105,7 @@ export function runDeterministicAudit(item) {
         name: 'Cross-Item Sibling Contradiction',
         severity: 'critical',
         status: 'skip',
-        summary: 'Not evaluated — no sibling items attached from the same passage or bank.',
+        summary: 'Not evaluated: no sibling items attached from the same passage or bank.',
         evidence: [],
         collisions: [],
       });
@@ -1164,7 +1163,7 @@ export function runDeterministicAudit(item) {
           name: 'Cross-Item Sibling Contradiction',
           severity: 'critical',
           status: 'skip',
-          summary: 'Not evaluated — no shared quoted passage span found between primary and sibling items.',
+          summary: 'Not evaluated: no shared quoted passage span found between primary and sibling items.',
           evidence: [],
           collisions: [],
         });
@@ -1188,15 +1187,15 @@ export function runDeterministicAudit(item) {
     }
   }
 
-  // DET-08: Rationale–Key Alignment
+  // DET-08: Rationale-Key Alignment
   {
     if (!VALID_KEYS.has(correctKey) || !rationale) {
       checks.push({
         id: 'DET-08',
-        name: 'Rationale–Key Alignment',
+        name: 'Rationale-Key Alignment',
         severity: 'critical',
         status: 'skip',
-        summary: 'Not evaluated — requires both a valid answer key and rationale.',
+        summary: 'Not evaluated: requires both a valid answer key and rationale.',
         evidence: [],
       });
     } else {
@@ -1206,7 +1205,7 @@ export function runDeterministicAudit(item) {
       const failed = Boolean(mismatch);
       checks.push({
         id: 'DET-08',
-        name: 'Rationale–Key Alignment',
+        name: 'Rationale-Key Alignment',
         severity: 'critical',
         status: failed ? 'fail' : 'pass',
         summary: failed
@@ -1232,7 +1231,7 @@ export function runDeterministicAudit(item) {
         name: 'Distractor Feedback Quality',
         severity: 'major',
         status: 'skip',
-        summary: 'Not evaluated — fewer than two wrong-option learner feedback strings attached.',
+        summary: 'Not evaluated: fewer than two wrong-option learner feedback strings attached.',
         evidence: [],
       });
     } else {
@@ -1361,99 +1360,5 @@ export function analyzePoolDiversity(items) {
     uniqueOpenings: openingCounts.size,
     matrix,
     verdict: isMonoculture ? 'fail' : 'pass',
-  };
-}
-
-/**
- * Illustrative Calibration Lab model (default strictness 74 -> 0.88% escape, ~9 of 1,000 items, 47% L0 savings).
- */
-export function simulateCalibration({
-  batchSize = 1000,
-  strictness = 74,
-  useDeterministicFirst = true,
-  splitCriteria = true,
-  useMultimodal = true,
-  baseDefectRate = 0.18,
-  visualAssetShare = 0.30,
-} = {}) {
-  const n = Math.max(100, Math.min(10000, Number(batchSize) || 1000));
-  const s = Math.max(15, Math.min(95, Number(strictness) || 74)) / 100;
-  const defectRate = Math.max(0, Math.min(1, Number(baseDefectRate ?? 0.18)));
-
-  const totalDefective = n * defectRate;
-  const totalClean = n - totalDefective;
-
-  const detDefects = totalDefective * 0.47;
-  const visualDefects = totalDefective * 0.18;
-  const semanticDefects = totalDefective * 0.35;
-
-  const caughtDet = useDeterministicFirst ? detDefects * 0.96 : 0;
-  const itemsReachingLLM = Math.max(1, n - caughtDet);
-
-  const semanticCeiling = splitCriteria ? 0.96 : 0.76;
-  const semanticRecall = Math.min(0.985, semanticCeiling * (0.52 + 0.56 * Math.pow(s, 0.72)));
-
-  const remainingDetDefects = detDefects - caughtDet;
-  const llmDetRecall = splitCriteria ? 0.78 * (0.6 + 0.45 * s) : 0.58 * (0.55 + 0.45 * s);
-  const caughtDetByLLM = remainingDetDefects * Math.min(0.92, llmDetRecall);
-
-  const visualRecall = useMultimodal
-    ? Math.min(0.95, 0.94 * (0.58 + 0.46 * Math.pow(s, 0.75)))
-    : 0.12;
-  const caughtVisual = visualDefects * visualRecall;
-  const caughtSemantic = semanticDefects * semanticRecall;
-
-  const totalCaught = caughtDet + caughtDetByLLM + caughtVisual + caughtSemantic;
-  const shippedDefectsRaw = Math.max(0, totalDefective - totalCaught);
-  const shippedDefectsInt = Math.round(shippedDefectsRaw);
-  const escapeRatePct = (shippedDefectsRaw / n) * 100;
-  const defectRecallPct = totalDefective > 0 ? (totalCaught / totalDefective) * 100 : 100;
-
-  const fpScale = splitCriteria ? 0.13 : 0.21;
-  const fpRate = Math.min(0.42, fpScale * Math.pow(s, 2.35));
-  const falseFailCount = Math.round(totalClean * fpRate);
-
-  const structuralLlmCost = useDeterministicFirst ? 0 : 0.036;
-  const semanticLlmCost = splitCriteria ? 0.042 : 0.026;
-  const visionLlmCost = useMultimodal ? 0.018 * visualAssetShare : 0;
-  const regenOverhead = falseFailCount * 0.035;
-
-  const estimatedCostUsd = itemsReachingLLM * (structuralLlmCost + semanticLlmCost + visionLlmCost) + regenOverhead;
-  const baselineNoL0Usd = n * (0.036 + semanticLlmCost + visionLlmCost) + regenOverhead;
-  const costSavedPct = baselineNoL0Usd > 0
-    ? Math.max(0, ((baselineNoL0Usd - estimatedCostUsd) / baselineNoL0Usd) * 100)
-    : 0;
-
-  const curve = [];
-  for (let pct = 15; pct <= 95; pct += 5) {
-    const sv = pct / 100;
-    const semR = Math.min(0.985, semanticCeiling * (0.52 + 0.56 * Math.pow(sv, 0.72)));
-    const detR = splitCriteria ? 0.78 * (0.6 + 0.45 * sv) : 0.58 * (0.55 + 0.45 * sv);
-    const visR = useMultimodal ? Math.min(0.95, 0.94 * (0.58 + 0.46 * Math.pow(sv, 0.75))) : 0.12;
-    const caught = caughtDet + remainingDetDefects * Math.min(0.92, detR) + visualDefects * visR + semanticDefects * semR;
-    const escPct = (Math.max(0, totalDefective - caught) / n) * 100;
-    const fpPct = Math.min(42, fpScale * Math.pow(sv, 2.35) * 100);
-    curve.push({
-      strictness: pct,
-      fpPct: Number(fpPct.toFixed(1)),
-      escapePct: Number(escPct.toFixed(2)),
-    });
-  }
-
-  return {
-    batchSize: n,
-    strictness: Math.round(s * 100),
-    totalDefective: Math.round(totalDefective),
-    caughtDeterministic: Math.round(caughtDet),
-    itemsReachingLLM: Math.round(itemsReachingLLM),
-    shippedDefects: shippedDefectsInt,
-    escapeRatePct: Number(escapeRatePct.toFixed(2)),
-    defectRecallPct: Number(defectRecallPct.toFixed(1)),
-    falsePositivePct: Number((fpRate * 100).toFixed(1)),
-    falseFailCount,
-    estimatedCostUsd: Math.round(estimatedCostUsd),
-    costSavedPct: Math.round(costSavedPct),
-    meetsTarget: Number(escapeRatePct.toFixed(2)) < 1.0 && shippedDefectsInt < Math.round(n * 0.01),
-    curve,
   };
 }

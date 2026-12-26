@@ -3,51 +3,43 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Ilma Cohadzic — AI Verification &amp; Systems</title>
-  <meta name="description" content="Portfolio of Ilma Cohadzic: live browser-side EdTech deterministic verification engine, scripted multimodal and key-hidden blind-solve replays, calibration simulator, and visual mockups of production EdTech applications.">
-  <meta property="og:title" content="Ilma Cohadzic — AI Verification &amp; Systems">
-  <meta property="og:description" content="Interactive EdTech assessment verification lab, scripted multimodal and blind-solve replays, judge calibration model, and full-stack educational applications.">
+  <title>Ilma Cohadzic</title>
+  <meta name="description" content="AI verification pipelines, automated QC checks, and EdTech web applications built by Ilma Cohadzic.">
+  <meta property="og:title" content="Ilma Cohadzic">
+  <meta property="og:description" content="AI verification pipelines, live browser QC checks, and EdTech web applications.">
   <meta property="og:type" content="website">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23181715'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='Georgia,serif' font-size='18' font-weight='600' fill='%23f6f2ea'%3EI%3C/text%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23111111'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='system-ui,sans-serif' font-size='17' font-weight='600' fill='%23ffffff'%3EI%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=16">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css?v=18">
   <script type="importmap">
     {
       "imports": {
-        "./src/data/site-config.js": "./src/data/site-config.js?v=16",
-        "./src/data/specimens.js": "./src/data/specimens.js?v=16",
-        "./src/engine/qc-engine.js": "./src/engine/qc-engine.js?v=16",
-        "./src/engine/hybrid-grader.js": "./src/engine/hybrid-grader.js?v=16",
-        "./src/ui/dom.js": "./src/ui/dom.js?v=16",
-        "./src/ui/visual-diagrams.js": "./src/ui/visual-diagrams.js?v=16",
-        "./src/ui/inspector.js": "./src/ui/inspector.js?v=16",
-        "./src/ui/calibration-lab.js": "./src/ui/calibration-lab.js?v=16",
-        "./src/ui/apps-showcase.js": "./src/ui/apps-showcase.js?v=16"
+        "./src/data/site-config.js": "./src/data/site-config.js?v=18",
+        "./src/data/specimens.js": "./src/data/specimens.js?v=18",
+        "./src/engine/qc-engine.js": "./src/engine/qc-engine.js?v=18",
+        "./src/engine/hybrid-grader.js": "./src/engine/hybrid-grader.js?v=18",
+        "./src/ui/dom.js": "./src/ui/dom.js?v=18",
+        "./src/ui/visual-diagrams.js": "./src/ui/visual-diagrams.js?v=18",
+        "./src/ui/inspector.js": "./src/ui/inspector.js?v=18",
+        "./src/ui/apps-showcase.js": "./src/ui/apps-showcase.js?v=18"
       }
     }
   </script>
 </head>
 <body>
-  <a class="skip-link" href="#main-content">Skip to main content</a>
-  <div class="paper-grain" aria-hidden="true"></div>
+  <a class="skip-link" href="#main-content">Skip to content</a>
   <noscript>
-    <div class="noscript-banner">Enable JavaScript to run the live Verifier Lab, Hybrid Grader, and Calibration Simulator.</div>
+    <div class="noscript-banner">Enable JavaScript to run the interactive QC checker and hybrid grader.</div>
   </noscript>
 
-  <header class="masthead">
-    <div class="container masthead-inner">
-      <a class="brand" href="#main-content">
-        <span class="brand-mark" id="brand-mark">ILMA COHADZIC</span>
-        <span class="brand-sep" aria-hidden="true">/</span>
-        <span class="brand-tag" id="brand-tag">AI VERIFICATION &amp; SYSTEMS</span>
-      </a>
-      <nav class="masthead-nav" aria-label="Primary">
-        <a href="#inspector">Verifier Lab</a>
-        <a href="#calibration">Calibration</a>
+  <header class="site-header">
+    <div class="wrap-narrow header-inner">
+      <a class="site-name" href="#main-content" id="brand-mark">Ilma Cohadzic</a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="#inspector">QC checker</a>
         <a href="#apps">Apps</a>
-        <a href="#cases">Patterns</a>
         <a href="#notes">Notes</a>
         <a href="#about">About</a>
       </nav>
@@ -55,292 +47,78 @@
   </header>
 
   <main id="main-content">
-    <!-- HERO -->
-    <section class="hero">
-      <div class="container hero-grid">
-        <div class="hero-copy reveal" style="--delay: 0ms">
-          <p class="eyebrow">AI VERIFICATION, EVALS &amp; EDTECH SYSTEMS</p>
-          <h1 class="hero-title">
-            Generation is cheap.<br>
-            Knowing whether an output is <em>actually right</em> is the whole system.
-          </h1>
-          <p class="hero-lead">
-            I build AI verification pipelines, evaluation harnesses, and learner-facing web applications in EdTech—where assessment items, reading passages, and instructional feedback have no compiler. Editorial judgment goes upstream once into deterministic code, key-hidden blind solvers, and vision checks so broken items quarantine before students ever see them. The same architecture transfers across high-stakes prose domains.
-          </p>
-          <div class="hero-actions">
-            <a class="btn btn-primary" href="#inspector">Open the Verifier Lab ↓</a>
-            <a class="btn btn-ghost" href="#apps">Applications built</a>
-          </div>
-          <p class="hero-disclaimer">
-            Every case reconstructs a real failure class from my EdTech work using original synthetic items. Layer 0 lints, pool diversity, and the hybrid grader run live in your browser; multi-model and vision traces are marked as scripted replays.
-          </p>
-        </div>
-
-        <aside class="hero-folio reveal" style="--delay: 90ms" aria-label="Verification architecture overview">
-          <div class="folio-header">
-            <span class="mono-label">VERIFICATION STACK</span>
-            <span class="stamp stamp-sage">FAIL-CLOSED</span>
-          </div>
-          <ol class="stack-list">
-            <li class="stack-row">
-              <div class="stack-layer">L0</div>
-              <div class="stack-body">
-                <div class="stack-top">
-                  <strong>Deterministic pre-filters</strong>
-                  <span class="mono-meta">$0 · local JS</span>
-                </div>
-                <p>Schema contracts, option-length cueing (U3/U4), duplicate choices, placeholder leaks, grounded quotes, rationale alignment, and sibling contradictions.</p>
-              </div>
-            </li>
-            <li class="stack-row">
-              <div class="stack-layer">L1</div>
-              <div class="stack-body">
-                <div class="stack-top">
-                  <strong>Key-hidden blind solving</strong>
-                  <span class="mono-meta">Cross-family</span>
-                </div>
-                <p>Independent models solve each item with the answer key stripped to expose dual-defensible choices and confirmation bias.</p>
-              </div>
-            </li>
-            <li class="stack-row">
-              <div class="stack-layer">L2</div>
-              <div class="stack-body">
-                <div class="stack-top">
-                  <strong>1-criterion rubric gates</strong>
-                  <span class="mono-meta">Binary · calibrated</span>
-                </div>
-                <p>One isolated check per defect class, tuned against measured false-positive and escape curves.</p>
-              </div>
-            </li>
-            <li class="stack-row">
-              <div class="stack-layer">L3</div>
-              <div class="stack-body">
-                <div class="stack-top">
-                  <strong>Multimodal &amp; bank diversity</strong>
-                  <span class="mono-meta">Pixels + pool</span>
-                </div>
-                <p>Vision checks on rendered charts and diagrams alongside bank-level drift checks against stem monoculture.</p>
-              </div>
-            </li>
-          </ol>
-          <div class="folio-footer">
-            <div>
-              <span class="folio-stat">~47%</span>
-              <span class="folio-stat-label">judge spend cut by L0 gates</span>
-            </div>
-            <div>
-              <span class="folio-stat">~1,700</span>
-              <span class="folio-stat-label">nightly generation tasks</span>
-            </div>
-            <div>
-              <span class="folio-stat">60 / 60</span>
-              <span class="folio-stat-label">exact grader drift replays</span>
-            </div>
-          </div>
-        </aside>
-      </div>
-    </section>
-
-    <!-- SECTION 1: INTERACTIVE VERIFIER LAB -->
-    <section id="inspector" class="section section-ruled">
-      <div class="container">
-        <div class="section-head">
-          <div>
-            <p class="eyebrow">01 · INTERACTIVE EDTECH VERIFIER LAB</p>
-            <h2 class="section-title">Verifier Lab</h2>
-          </div>
-          <p class="section-sub">
-            Inspect real failure classes from my EdTech assessment pipelines: sibling bank contradictions, lab chart–text mismatches, blind-solve splits, live item gating, and question-bank monoculture. Toggle text-only vs. multimodal judging, edit live, or paste your own item into the sandbox.
-          </p>
-        </div>
-
-        <div class="inspector-tabs" id="specimen-tabs" role="tablist" aria-label="Verification cases"></div>
-
-        <div class="inspector-frame" id="inspector-stage" role="tabpanel" tabindex="0">
-          <!-- Populated dynamically via safe DOM methods -->
+    <section class="intro">
+      <div class="wrap-narrow">
+        <h1 class="intro-title">I build AI pipelines and web apps in EdTech.</h1>
+        <p class="intro-p">
+          Models write fluent questions and explanations easily. Most of my work is writing checks that fail when an item is subtly wrong, before a student ever sees it.
+        </p>
+        <p class="intro-p">
+          I started out teaching high school, learned to code so I didn't have to wait on engineering roadmaps, and now build both the student-facing web apps and the overnight content pipelines behind them (~1,700 tasks a night across 40+ subject tracks).
+        </p>
+        <p class="intro-facts">
+          Deterministic pre-filters cut LLM judge spend ~47% &middot; 60/60 exact replays on fixed essay-grader anchors &middot; 3 model families split winning question slots 46% / 38% / 16% in blind scoring
+        </p>
+        <div class="intro-links">
+          <a class="text-action" href="#inspector">Try the QC checker &darr;</a>
+          <a class="text-action" href="#apps">See the apps &darr;</a>
         </div>
       </div>
     </section>
 
-    <!-- SECTION 2: ILLUSTRATIVE CALIBRATION MODEL -->
-    <section id="calibration" class="section section-ruled">
-      <div class="container">
-        <div class="section-head">
-          <div>
-            <p class="eyebrow">02 · ILLUSTRATIVE CALIBRATION MODEL</p>
-            <h2 class="section-title">Calibration Lab</h2>
-          </div>
-          <p class="section-sub">
-            An auto-reject gate is only safe once you know its false-positive rate. This illustrative simulator—parameterized around ~47% Layer 0 savings—shows how threshold strictness and pipeline layers trade learner-facing defect escape against recoverable regenerations.
-          </p>
-        </div>
+    <section id="inspector" class="section">
+      <div class="wrap-narrow section-intro">
+        <h2 class="section-heading">QC checker</h2>
+        <p class="section-lead">
+          Five failure modes from real EdTech item banks, rebuilt on synthetic questions. The deterministic checks (<code>DET-01</code> to <code>DET-09</code>) and bank diversity check run live in your browser at $0. The chart case and blind-solve panel show replay traces from the vision and multi-model steps.
+        </p>
+      </div>
 
-        <div class="calibration-grid">
-          <div class="calibration-controls card">
-            <div class="card-bar">
-              <span class="mono-label">MODEL PARAMETERS</span>
-              <button type="button" class="btn-link" id="cal-reset">Reset defaults</button>
-            </div>
-
-            <div class="control-group">
-              <div class="control-row">
-                <label for="cal-batch">Item batch size</label>
-                <output class="mono-val" id="cal-batch-val" for="cal-batch">1,000 items</output>
-              </div>
-              <input type="range" id="cal-batch" min="200" max="5000" step="100" value="1000">
-              <div class="range-marks"><span>200</span><span>2,500</span><span>5,000</span></div>
-            </div>
-
-            <div class="control-group">
-              <div class="control-row">
-                <label for="cal-strictness">Judge strictness threshold</label>
-                <output class="mono-val" id="cal-strictness-val" for="cal-strictness">74 / 100 · Calibrated</output>
-              </div>
-              <input type="range" id="cal-strictness" min="15" max="95" step="1" value="74">
-              <div class="range-marks"><span>Lenient</span><span>Calibrated</span><span>Paranoid</span></div>
-            </div>
-
-            <fieldset class="toggle-fieldset">
-              <legend class="mono-label">PIPELINE LAYERS</legend>
-
-              <label class="toggle-card">
-                <input type="checkbox" id="cal-det" checked>
-                <span class="toggle-copy">
-                  <strong>Layer 0 deterministic pre-filter</strong>
-                  <small>Offloads structural, cueing, and contradiction checks to $0 code and drops defective drafts before LLM judging.</small>
-                </span>
-              </label>
-
-              <label class="toggle-card">
-                <input type="checkbox" id="cal-split" checked>
-                <span class="toggle-copy">
-                  <strong>1-criterion-per-call judges</strong>
-                  <small>Splits rubric dimensions across separate calls; lifts semantic recall and lowers false fails.</small>
-                </span>
-              </label>
-
-              <label class="toggle-card">
-                <input type="checkbox" id="cal-mm" checked>
-                <span class="toggle-copy">
-                  <strong>Multimodal visual pass</strong>
-                  <small>Passes rendered charts and diagrams on visual-dependent items (30% of the illustrative batch).</small>
-                </span>
-              </label>
-            </fieldset>
-          </div>
-
-          <div class="calibration-output card">
-            <div class="card-bar">
-              <span class="mono-label">OPERATING CURVE &amp; METRICS</span>
-              <span class="mono-meta" id="cal-mode-tag">ILLUSTRATIVE · 18% RAW DEFECT RATE</span>
-            </div>
-
-            <div class="kpi-strip" id="cal-kpis"></div>
-
-            <div class="chart-wrap">
-              <div class="chart-header">
-                <span class="chart-title">False-fail rate vs. shipped defect escape rate</span>
-                <span class="chart-legend">
-                  <span class="legend-item"><span class="dot dot-vermilion"></span>Operating point</span>
-                  <span class="legend-item"><span class="dot dot-sage"></span>Target &lt; 1.0%</span>
-                </span>
-              </div>
-              <div id="cal-chart-mount" class="chart-mount"></div>
-            </div>
-
-            <p class="calibration-takeaway" id="cal-takeaway" aria-live="polite"></p>
-          </div>
-        </div>
+      <div class="wrap-wide">
+        <div class="tab-strip" id="specimen-tabs" role="tablist" aria-label="QC failure cases"></div>
+        <div class="workbench" id="inspector-stage" role="tabpanel" tabindex="0"></div>
       </div>
     </section>
 
-    <!-- SECTION 3: APPLICATIONS BUILT -->
-    <section id="apps" class="section section-ruled">
-      <div class="container">
-        <div class="section-head">
-          <div>
-            <p class="eyebrow">03 · FULL-STACK EDTECH DELIVERY</p>
-            <h2 class="section-title">Applications Built</h2>
-          </div>
-          <p class="section-sub">
-            Verification gates only matter inside software students and curriculum teams actually use. Abstracted visual mockups built in each app&apos;s real design system (two production EdTech web applications and one adaptive reading prototype), plus a live slice of the deterministic-first hybrid grader.
-          </p>
-        </div>
+    <section id="apps" class="section">
+      <div class="wrap-narrow section-intro">
+        <h2 class="section-heading">Apps</h2>
+        <p class="section-lead">
+          Two production EdTech web apps and one adaptive reading prototype built end to end. Previews use real app styles with synthetic sample text.
+        </p>
+      </div>
 
-        <div class="apps-stack" id="apps-stack"></div>
+      <div class="wrap-wide">
+        <div class="apps-list" id="apps-stack"></div>
       </div>
     </section>
 
-    <!-- SECTION 4: PRODUCTION PATTERNS -->
-    <section id="cases" class="section section-ruled">
-      <div class="container">
-        <div class="section-head">
-          <div>
-            <p class="eyebrow">04 · PRODUCTION PATTERNS</p>
-            <h2 class="section-title">Production Patterns</h2>
-          </div>
-          <p class="section-sub">
-            Four pipeline mechanics built and measured across high-volume EdTech assessment and course-generation runs.
-          </p>
-        </div>
-
-        <div class="cases-grid" id="cases-grid"></div>
+    <section id="notes" class="section">
+      <div class="wrap-narrow">
+        <h2 class="section-heading">Notes</h2>
+        <div class="notes-stack" id="notes-list"></div>
       </div>
     </section>
 
-    <!-- SECTION 5: NOTES -->
-    <section id="notes" class="section section-ruled">
-      <div class="container">
-        <div class="section-head">
-          <div>
-            <p class="eyebrow">05 · WORKING POSITIONS</p>
-            <h2 class="section-title">Notes</h2>
-          </div>
-          <p class="section-sub">
-            Short positions on automated judging, single-model blind spots, and question-bank drift.
-          </p>
-        </div>
-
-        <div class="notes-list" id="notes-list"></div>
-      </div>
-    </section>
-
-    <!-- SECTION 6: ABOUT -->
-    <section id="about" class="section section-ruled section-about">
-      <div class="container about-grid">
-        <div>
-          <p class="eyebrow">ABOUT</p>
-          <h2 class="section-title" id="about-heading">Ilma Cohadzic</h2>
-          <p class="about-body">
-            I started in high school classrooms, taught myself to code to stop waiting on external engineering roadmaps,
-            and now own full AI production lifecycles in EdTech: zero-dependency web applications, stateful exam runtimes,
-            multi-model evaluation harnesses, and unattended nightly builds running ~1,700 tasks across 40+ subject tracks.
-          </p>
-          <p class="about-body">
-            My focus is automated assessment and instructional systems where correctness has no compiler: encode editorial judgment upstream, make repeatable checks deterministic at $0, separate generation from judging, and verify every deliverable against an observable bar before learners see it.
-          </p>
-        </div>
-
-        <div class="contact-card card">
-          <div class="card-bar">
-            <span class="mono-label">LINKS &amp; INFO</span>
-            <span class="mono-meta" id="contact-location">Remote · Europe / US Hours</span>
-          </div>
-          <p class="contact-availability" id="contact-availability"></p>
-          <div class="contact-actions" id="contact-actions"></div>
-          <p class="contact-copy-status" id="copy-status" role="status" aria-live="polite"></p>
-        </div>
+    <section id="about" class="section">
+      <div class="wrap-narrow">
+        <h2 class="section-heading">About</h2>
+        <p class="about-p">
+          I work remotely across Europe and US hours on automated grading, verification pipelines, and student-facing web apps. Prose doesn't have a compiler, so most of the real bugs are the quiet ones that look right on a skim.
+        </p>
+        <div class="contact-row" id="contact-actions"></div>
+        <p class="copy-status" id="copy-status" role="status" aria-live="polite"></p>
       </div>
     </section>
   </main>
 
-  <footer class="footer">
-    <div class="container footer-inner">
-      <span class="mono-meta" id="footer-left">ILMA COHADZIC · 2026</span>
-      <span class="mono-meta">STATIC CLIENT-SIDE APP · 100% SYNTHETIC SPECIMENS</span>
+  <footer class="site-footer">
+    <div class="wrap-narrow footer-inner">
+      <span id="footer-left">Ilma Cohadzic &middot; 2026</span>
+      <span>Static client-side page &middot; synthetic sample items</span>
     </div>
   </footer>
 
-  <script type="module" src="./src/main.js?v=16"></script>
+  <script type="module" src="./src/main.js?v=18"></script>
 </body>
 </html>

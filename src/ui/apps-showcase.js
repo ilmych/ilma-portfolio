@@ -15,27 +15,27 @@ function buildHybridGraderWidget() {
     const res = gradeHybridResponse(text);
     clear(rightMount);
 
-    const stampCls =
+    const pillCls =
       res.verdict === 'pass'
-        ? 'stamp-sage'
+        ? 'pill-pass'
         : res.verdict === 'fail'
-          ? 'stamp-fail'
-          : 'stamp-brass';
+          ? 'pill-fail'
+          : 'pill-warn';
 
     rightMount.appendChild(
       el(
         'div',
-        { className: 'editor-toolbar' },
-        el('span', { className: 'mono-label' }, 'LIVE HYBRID ROUTING DECISION'),
-        el('span', { className: 'mode-tag mode-tag-live' }, 'Live in-browser engine')
+        { className: 'toolbar' },
+        el('span', { className: 'mono-label' }, 'Live hybrid routing'),
+        el('span', { className: 'mono-meta' }, 'Local browser engine')
       )
     );
 
     rightMount.appendChild(
       el(
         'div',
-        { className: 'diag-summary', role: 'status', 'aria-live': 'polite' },
-        el('span', { className: `stamp ${stampCls}`, dataset: { testid: 'hybrid-verdict-stamp' } }, res.badge),
+        { className: 'diag-bar', role: 'status', 'aria-live': 'polite' },
+        el('span', { className: `status-pill ${pillCls}`, dataset: { testid: 'hybrid-verdict-stamp' } }, res.badge),
         el(
           'div',
           { className: 'diag-metrics' },
@@ -61,7 +61,7 @@ function buildHybridGraderWidget() {
     );
 
     if (res.rubricPayload) {
-      rightMount.appendChild(el('span', { className: 'mono-label' }, 'LLM ESCALATION PAYLOAD PREVIEW'));
+      rightMount.appendChild(el('span', { className: 'mono-label' }, 'LLM escalation payload'));
       rightMount.appendChild(
         el('pre', { className: 'hybrid-payload' }, JSON.stringify(res.rubricPayload, null, 2))
       );
@@ -77,7 +77,7 @@ function buildHybridGraderWidget() {
       'button',
       {
         type: 'button',
-        className: 'btn btn-ghost btn-sm',
+        className: 'btn',
         dataset: { testid: `hybrid-preset-${preset.id}` },
         onClick: (e) => {
           inputArea.value = preset.text;
@@ -94,12 +94,12 @@ function buildHybridGraderWidget() {
     { className: 'hybrid-left' },
     el(
       'div',
-      { className: 'editor-toolbar' },
-      el('span', { className: 'mono-label' }, `TRY THE HYBRID GRADER · ${HYBRID_GRADER_PROMPT.taskLabel}`)
+      { className: 'toolbar' },
+      el('span', { className: 'mono-label' }, `Try the hybrid grader · ${HYBRID_GRADER_PROMPT.taskLabel}`)
     ),
     el('div', { className: 'hybrid-source' }, HYBRID_GRADER_PROMPT.sourceSentence),
     el('p', { className: 'check-detail', style: 'margin:0' }, HYBRID_GRADER_PROMPT.instruction),
-    el('div', { className: 'editor-actions' }, presetButtons),
+    el('div', { className: 'toolbar-actions' }, presetButtons),
     el(
       'div',
       {},
@@ -109,7 +109,7 @@ function buildHybridGraderWidget() {
   );
 
   renderResult(inputArea.value);
-  return el('div', { className: 'hybrid-widget' }, left, rightMount);
+  return el('div', { className: 'hybrid-box' }, left, rightMount);
 }
 
 export function mountAppsShowcase(root) {
@@ -117,65 +117,71 @@ export function mountAppsShowcase(root) {
   clear(root);
 
   for (const app of APPLICATIONS_BUILT) {
-    const isPrototype = /prototype/i.test(app.status);
-    const detailsGrid = el(
-      'div',
-      { className: `app-details-grid ${app.details.length === 2 ? 'cols-2' : ''}` },
-      app.details.map((d) =>
-        el(
-          'div',
-          { className: 'app-detail-cell' },
-          el('span', { className: 'case-row-label' }, d.label),
-          el('p', {}, d.text)
-        )
-      )
+    const pointsList = el(
+      'ul',
+      { className: 'app-points' },
+      app.points.map((pt) => el('li', {}, pt))
     );
 
     const appshotFigure = app.appshot
       ? el(
           'figure',
-          { className: 'app-shot-frame' },
+          { className: 'app-shot-figure' },
           el(
-            'div',
-            { className: 'app-shot-matte' },
+            'a',
+            {
+              className: 'app-shot-link',
+              href: app.appshot.src,
+              target: '_blank',
+              rel: 'noopener noreferrer',
+              'aria-label': `Open full-size preview for ${app.title}`,
+            },
             el('img', {
               className: 'app-shot-img',
               src: app.appshot.src,
               alt: app.appshot.alt,
-              width: '640',
-              height: '380',
+              width: '680',
+              height: '390',
               decoding: 'async',
             })
           ),
-          el('figcaption', { className: 'app-shot-caption' }, app.appshot.caption)
+          el(
+            'figcaption',
+            { className: 'app-shot-caption' },
+            el('span', {}, app.appshot.caption),
+            el(
+              'a',
+              {
+                className: 'shot-open-link',
+                href: app.appshot.src,
+                target: '_blank',
+                rel: 'noopener noreferrer',
+              },
+              'Open full size ↗'
+            )
+          )
         )
       : null;
 
-    const card = el(
+    const entry = el(
       'article',
-      { className: 'app-card', id: app.id },
+      { className: 'app-entry', id: app.id },
       el(
         'div',
-        { className: 'app-head' },
+        { className: 'app-copy' },
         el(
           'div',
-          {},
-          el(
-            'div',
-            { className: 'app-head-meta' },
-            el('span', { className: 'case-tag' }, app.index),
-            el('span', { className: `mode-tag ${isPrototype ? 'mode-tag-replay' : 'mode-tag-live'}` }, app.status),
-            el('span', { className: 'mono-meta' }, app.stack)
-          ),
+          { className: 'app-head-row' },
           el('h3', { className: 'app-title' }, app.title),
-          el('p', { className: 'app-summary' }, app.summary)
-        )
+          el('span', { className: 'app-stack' }, app.stack)
+        ),
+        el('p', { className: 'app-summary' }, app.summary),
+        pointsList
       ),
       appshotFigure,
-      detailsGrid,
       app.hasLiveHybridGrader ? buildHybridGraderWidget() : null
     );
 
-    root.appendChild(card);
+    root.appendChild(entry);
   }
 }

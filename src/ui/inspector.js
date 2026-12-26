@@ -9,10 +9,10 @@ function deepClone(obj) {
   return JSON.parse(JSON.stringify(obj));
 }
 
-function verdictSummaryStamp(audit) {
+function verdictPill(audit) {
   if (audit.verdict === 'pass') {
     return {
-      cls: 'stamp-sage',
+      cls: 'pill-pass',
       text:
         audit.skippedCount > 0
           ? `PASS · ${audit.passedCount}/${audit.evaluatedCount} EVALUATED`
@@ -20,8 +20,8 @@ function verdictSummaryStamp(audit) {
     };
   }
   return {
-    cls: 'stamp-fail',
-    text: `FAIL · ${audit.failedCount} DEFECT${audit.failedCount === 1 ? '' : 'S'} CAUGHT`,
+    cls: 'pill-fail',
+    text: `FAIL · ${audit.failedCount} DEFECT${audit.failedCount === 1 ? '' : 'S'}`,
   };
 }
 
@@ -41,9 +41,9 @@ function renderOptionsList(item, { rivalKey = null, keyLabel = null } = {}) {
         el('span', { className: 'option-letter' }, k),
         el('span', { className: 'option-text' }, text),
         isKey
-          ? el('span', { className: 'option-badge badge-key' }, keyLabel || `KEY ${k}`)
+          ? el('span', { className: 'option-tag tag-key' }, keyLabel || `KEY ${k}`)
           : isRival
-            ? el('span', { className: 'option-badge badge-rival' }, 'RIVAL PICK · 2/3')
+            ? el('span', { className: 'option-tag tag-rival' }, 'RIVAL · 2/3')
             : null
       )
     );
@@ -53,13 +53,13 @@ function renderOptionsList(item, { rivalKey = null, keyLabel = null } = {}) {
 
 function renderCheckList(audit, { compact = false } = {}) {
   const wrapper = el('div', { className: 'field-grid' });
-  const stamp = verdictSummaryStamp(audit);
+  const pill = verdictPill(audit);
 
   wrapper.appendChild(
     el(
       'div',
-      { className: 'diag-summary' },
-      el('span', { className: `stamp ${stamp.cls}`, dataset: { testid: 'live-verdict-stamp' } }, stamp.text),
+      { className: 'diag-bar' },
+      el('span', { className: `status-pill ${pill.cls}`, dataset: { testid: 'live-verdict-stamp' } }, pill.text),
       el(
         'div',
         { className: 'diag-metrics' },
@@ -80,15 +80,15 @@ function renderCheckList(audit, { compact = false } = {}) {
     }
     const pillCls =
       check.status === 'fail'
-        ? 'check-pill-fail'
+        ? 'pill-fail'
         : check.status === 'skip'
-          ? 'check-pill-skip'
-          : 'check-pill-pass';
+          ? 'pill-skip'
+          : 'pill-pass';
     const pillText =
       check.status === 'fail'
         ? `${check.severity} · FAIL`
         : check.status === 'skip'
-          ? 'NOT EVALUATED'
+          ? 'SKIPPED'
           : 'PASS';
 
     list.appendChild(
@@ -103,7 +103,7 @@ function renderCheckList(audit, { compact = false } = {}) {
           { className: 'check-row-head' },
           el('span', { className: 'check-id' }, check.id),
           el('span', { className: 'check-name' }, check.name),
-          el('span', { className: `check-pill ${pillCls}` }, pillText)
+          el('span', { className: `status-pill ${pillCls}` }, pillText)
         ),
         el('p', { className: 'check-detail' }, check.summary),
         check.evidence?.length
@@ -125,10 +125,10 @@ function renderPipelineStages(stages) {
   for (const st of stages) {
     const pillCls =
       st.status === 'fail'
-        ? 'check-pill-fail'
+        ? 'pill-fail'
         : st.status === 'warn'
-          ? 'check-pill-warn'
-          : 'check-pill-pass';
+          ? 'pill-warn'
+          : 'pill-pass';
     list.appendChild(
       el(
         'div',
@@ -138,7 +138,7 @@ function renderPipelineStages(stages) {
           { className: 'check-row-head' },
           el('span', { className: 'check-id' }, st.layer),
           el('span', { className: 'check-name' }, st.name),
-          el('span', { className: `check-pill ${pillCls}` }, st.status.toUpperCase())
+          el('span', { className: `status-pill ${pillCls}` }, st.status.toUpperCase())
         ),
         el('p', { className: 'check-detail' }, st.note)
       )
@@ -147,32 +147,31 @@ function renderPipelineStages(stages) {
   return list;
 }
 
-function renderBanner(specimen, { headlineNode = null, stampNode = null } = {}) {
-  const isReplay = /scripted/i.test(specimen.runMode || '');
+function renderCaseHeader(specimen, { headlineNode = null, pillNode = null } = {}) {
   return el(
     'div',
-    { className: 'specimen-banner' },
+    { className: 'case-header' },
     el(
       'div',
-      { className: 'specimen-banner-copy' },
+      { className: 'case-header-copy' },
       el(
         'div',
-        { className: 'specimen-meta-line' },
-        el('span', { className: 'mono-label' }, `${specimen.code} · ${specimen.subject}`),
-        specimen.runMode
-          ? el('span', { className: `mode-tag ${isReplay ? 'mode-tag-replay' : 'mode-tag-live'}` }, specimen.runMode)
-          : null,
-        el('span', { className: 'mono-meta' }, specimen.layerCaught)
+        { className: 'case-meta' },
+        el('span', {}, specimen.subject),
+        el('span', {}, '·'),
+        el('span', {}, specimen.runMode),
+        specimen.layerCaught ? el('span', {}, '·') : null,
+        specimen.layerCaught ? el('span', {}, specimen.layerCaught) : null
       ),
-      headlineNode || el('h3', { className: 'specimen-headline' }, specimen.headline),
-      el('p', { className: 'specimen-why' }, specimen.whyItMatters)
+      headlineNode || el('h3', { className: 'case-headline' }, specimen.headline),
+      el('p', { className: 'case-why' }, specimen.whyItMatters)
     ),
-    stampNode || el('span', { className: 'stamp stamp-fail' }, specimen.verdictLabel || 'FAIL')
+    pillNode || el('span', { className: 'status-pill pill-fail' }, specimen.verdictLabel || 'FAIL')
   );
 }
 
 /**
- * Mount the EdTech Assessment Verifier Lab with accessible tablist navigation.
+ * Mount the QC checker workbench with accessible tablist navigation.
  */
 export function mountInspector(tabsRoot, stageRoot) {
   const state = {
@@ -186,15 +185,11 @@ export function mountInspector(tabsRoot, stageRoot) {
   const tabs = [
     ...SPECIMENS.map((s) => ({
       id: s.id,
-      code: s.code,
-      title: s.shortTitle,
-      isSandbox: false,
+      label: s.tabLabel,
     })),
     {
       id: 'sandbox',
-      code: 'SANDBOX',
-      title: 'Test your own item',
-      isSandbox: true,
+      label: 'Sandbox',
     },
   ];
 
@@ -223,7 +218,7 @@ export function mountInspector(tabsRoot, stageRoot) {
         type: 'button',
         role: 'tab',
         id: `tab-${t.id}`,
-        className: `tab-btn ${t.isSandbox ? 'tab-sandbox' : ''}`,
+        className: 'tab-btn',
         'aria-selected': String(selected),
         'aria-controls': 'inspector-stage',
         tabindex: selected ? '0' : '-1',
@@ -240,8 +235,7 @@ export function mountInspector(tabsRoot, stageRoot) {
           }
         },
       },
-      el('span', { className: 'tab-code' }, t.code),
-      el('span', { className: 'tab-title' }, t.title)
+      t.label
     );
     tabButtons.set(t.id, btn);
     tabsRoot.appendChild(btn);
@@ -251,105 +245,104 @@ export function mountInspector(tabsRoot, stageRoot) {
   function renderCase01(specimen) {
     const audit = runDeterministicAudit(specimen.item);
     const sib = specimen.item.siblings[0];
-    // Run BOTH sibling items live in isolation so the single-item pass badges are computed, never hard-coded.
     const primaryAlone = runDeterministicAudit({ ...specimen.item, siblings: [] });
     const siblingAlone = runDeterministicAudit(sib);
     const bothPassAlone = primaryAlone.verdict === 'pass' && siblingAlone.verdict === 'pass';
-    const stamp = verdictSummaryStamp(audit);
+    const pill = verdictPill(audit);
 
     const liveStages = [
       {
         layer: 'Layer 0',
-        name: 'Single-item schema, cueing & citation checks (run live on both items)',
+        name: 'Single-item checks (run live on both items)',
         status: bothPassAlone ? 'pass' : 'fail',
         note: bothPassAlone
           ? `${specimen.item.id} passes ${primaryAlone.passedCount}/${primaryAlone.evaluatedCount} and ${sib.id} passes ${siblingAlone.passedCount}/${siblingAlone.evaluatedCount} evaluated checks in isolation with verified quotes.`
-          : 'One or more items failed single-item verification.',
+          : 'One or more items failed single-item checks.',
       },
       ...specimen.pipelineStages,
     ];
 
     const left = el(
       'div',
-      { className: 'specimen-left' },
+      { className: 'case-left' },
       el(
         'div',
-        { className: 'artifact-box' },
+        { className: 'panel-box' },
         el(
           'div',
-          { className: 'artifact-title' },
+          { className: 'panel-head' },
           el('span', { className: 'mono-label' }, specimen.sourceTitle),
-          el('span', { className: 'mono-meta' }, 'SHARED QUOTED SENTENCE')
+          el('span', { className: 'mono-meta' }, 'Shared quoted sentence')
         ),
-        el('p', { className: 'source-excerpt-text' }, buildHighlightedText(specimen.sourceExcerpt, specimen.highlightedSpan))
+        el('p', { className: 'passage-text' }, buildHighlightedText(specimen.sourceExcerpt, specimen.highlightedSpan))
       ),
       el(
         'div',
-        { className: 'record-card is-primary-record' },
+        { className: 'item-card is-pass-card' },
         el(
           'div',
-          { className: 'record-card-head' },
-          el('span', { className: 'mono-label' }, `PASSAGE ITEM A · ${specimen.item.id}`),
+          { className: 'item-card-head' },
+          el('span', { className: 'mono-label' }, `ITEM A · ${specimen.item.id}`),
           el(
             'div',
-            { className: 'record-badges' },
+            { className: 'item-badges' },
             el(
               'span',
-              { className: `check-pill ${primaryAlone.verdict === 'pass' ? 'check-pill-pass' : 'check-pill-fail'}` },
+              { className: `status-pill ${primaryAlone.verdict === 'pass' ? 'pill-pass' : 'pill-fail'}` },
               `SOLO ${primaryAlone.passedCount}/${primaryAlone.evaluatedCount}`
             ),
-            el('span', { className: 'decision-chip chip-sage' }, `KEY ${specimen.item.correctKey}`)
+            el('span', { className: 'status-pill pill-pass' }, `KEY ${specimen.item.correctKey}`)
           )
         ),
-        el('p', { className: 'record-prompt' }, specimen.item.stem),
+        el('p', { className: 'item-stem' }, specimen.item.stem),
         renderOptionsList(specimen.item),
-        el('p', { className: 'item-rationale-inline' }, buildHighlightedText(specimen.item.rationale, specimen.highlightedSpan))
+        el('p', { className: 'item-rationale' }, buildHighlightedText(specimen.item.rationale, specimen.highlightedSpan))
       ),
       el(
         'div',
-        { className: 'record-card is-conflict-record' },
+        { className: 'item-card is-fail-card' },
         el(
           'div',
-          { className: 'record-card-head' },
-          el('span', { className: 'mono-label', style: 'color: var(--vermilion-dark)' }, `SIBLING ITEM B · ${sib.id}`),
+          { className: 'item-card-head' },
+          el('span', { className: 'mono-label', style: 'color: var(--fail)' }, `SIBLING B · ${sib.id}`),
           el(
             'div',
-            { className: 'record-badges' },
+            { className: 'item-badges' },
             el(
               'span',
-              { className: `check-pill ${siblingAlone.verdict === 'pass' ? 'check-pill-pass' : 'check-pill-fail'}` },
+              { className: `status-pill ${siblingAlone.verdict === 'pass' ? 'pill-pass' : 'pill-fail'}` },
               `SOLO ${siblingAlone.passedCount}/${siblingAlone.evaluatedCount}`
             ),
-            el('span', { className: 'decision-chip chip-fail' }, `KEY ${sib.correctKey}`)
+            el('span', { className: 'status-pill pill-fail' }, `KEY ${sib.correctKey}`)
           )
         ),
-        el('p', { className: 'record-prompt' }, sib.stem),
+        el('p', { className: 'item-stem' }, sib.stem),
         renderOptionsList(sib),
-        el('p', { className: 'item-rationale-inline' }, buildHighlightedText(sib.rationale, specimen.highlightedSpan))
+        el('p', { className: 'item-rationale' }, buildHighlightedText(sib.rationale, specimen.highlightedSpan))
       )
     );
 
     const right = el(
       'div',
-      { className: 'specimen-right' },
-      el('span', { className: 'mono-label' }, 'LIVE LAYER 0 DETERMINISTIC AUDIT'),
+      { className: 'case-right' },
+      el('span', { className: 'mono-label' }, 'Live deterministic check'),
       renderCheckList(audit, { compact: true }),
-      el('span', { className: 'mono-label', style: 'margin-top:0.4rem' }, 'PIPELINE EXECUTION TRACE'),
+      el('span', { className: 'mono-label', style: 'margin-top:0.35rem' }, 'Pipeline trace'),
       renderPipelineStages(liveStages)
     );
 
     return el(
       'div',
       {},
-      renderBanner(specimen, { stampNode: el('span', { className: `stamp ${stamp.cls}` }, 'FAIL · DET-07 COLLISION') }),
-      el('div', { className: 'specimen-body' }, left, right)
+      renderCaseHeader(specimen, { pillNode: el('span', { className: `status-pill ${pill.cls}` }, 'FAIL · DET-07 CONFLICT') }),
+      el('div', { className: 'case-body' }, left, right)
     );
   }
 
   function renderCase02(specimen) {
-    const bannerStamp = el('span', { className: 'stamp' }, '');
+    const headerPill = el('span', { className: 'status-pill' }, '');
     const svgWrap = el('div', { className: 'svg-stage' });
-    const rightMount = el('div', { className: 'specimen-right' });
+    const rightMount = el('div', { className: 'case-right' });
 
     const textOnlyBtn = el(
       'button',
@@ -362,7 +355,7 @@ export function mountInspector(tabsRoot, stageRoot) {
           syncModeUI();
         },
       },
-      'Text-Only Judge'
+      'Text-only judge'
     );
 
     const multimodalBtn = el(
@@ -376,7 +369,7 @@ export function mountInspector(tabsRoot, stageRoot) {
           syncModeUI();
         },
       },
-      'Multimodal Verifier'
+      'Multimodal verifier'
     );
 
     const compareRows = [
@@ -413,13 +406,13 @@ export function mountInspector(tabsRoot, stageRoot) {
       return el(
         'div',
         { className: `chart-compare-panel ${mm ? 'is-mm-fail' : ''}` },
-        el('span', { className: 'mono-label' }, 'CLAIMED VS. RENDERED'),
+        el('span', { className: 'mono-label' }, 'Claimed vs. drawn'),
         table,
         el(
           'div',
           { className: 'chart-compare-foot' },
-          el('strong', {}, mm ? 'T4 delta: −13 μmol/min' : 'Peak: T2 (22)'),
-          el('span', {}, mm ? 'T2→T4 declining' : 'T4 drawn: 11')
+          el('strong', {}, mm ? 'T4 delta: -13 μmol/min' : 'Peak: T2 (22)'),
+          el('span', {}, mm ? 'T2->T4 declining' : 'T4 drawn: 11')
         )
       );
     }
@@ -427,13 +420,13 @@ export function mountInspector(tabsRoot, stageRoot) {
     function syncModeUI() {
       const mm = state.multimodalMode;
       const verdict = mm ? specimen.multimodalVerdict : specimen.textOnlyVerdict;
-      const stampCls = mm ? 'stamp-fail' : 'stamp-brass';
+      const pillCls = mm ? 'pill-fail' : 'pill-warn';
 
       textOnlyBtn.setAttribute('aria-pressed', String(!mm));
       multimodalBtn.setAttribute('aria-pressed', String(mm));
 
-      bannerStamp.className = `stamp ${stampCls}`;
-      bannerStamp.textContent = verdict.badge;
+      headerPill.className = `status-pill ${pillCls}`;
+      headerPill.textContent = verdict.badge;
 
       clear(svgWrap);
       svgWrap.className = `svg-stage ${mm ? 'is-mm-border' : ''}`;
@@ -450,8 +443,8 @@ export function mountInspector(tabsRoot, stageRoot) {
           ),
           el(
             'span',
-            { className: `mode-tag ${mm ? 'mode-tag-fail' : 'mode-tag-replay'}`, dataset: { testid: 'chart-mode-badge' } },
-            mm ? 'VISION AUDIT: 2 DEFECTS' : 'TEXT-ONLY JUDGE: IMAGE UNSEEN'
+            { className: `status-pill ${mm ? 'pill-fail' : 'pill-warn'}`, dataset: { testid: 'chart-mode-badge' } },
+            mm ? 'VISION: 2 DEFECTS' : 'TEXT ONLY: IMAGE UNSEEN'
           )
         )
       );
@@ -470,7 +463,7 @@ export function mountInspector(tabsRoot, stageRoot) {
           'div',
           { className: `figure-foot-banner ${mm ? 'is-fail-banner' : ''}` },
           mm
-            ? 'DEFECTS: T4 DRAWN 11 (NOT 24) · T2→T4 TREND DECLINES'
+            ? 'DEFECTS: T4 DRAWN 11 (NOT 24) · T2->T4 TREND DECLINES'
             : 'Rendered bars: T1 14 · T2 22 (peak) · T3 16 · T4 11 (μmol/min)'
         )
       );
@@ -478,8 +471,8 @@ export function mountInspector(tabsRoot, stageRoot) {
       clear(rightMount);
       const findingsList = el('div', { className: 'check-list' });
       for (const f of verdict.findings) {
-        const pillCls =
-          f.status === 'fail' ? 'check-pill-fail' : f.status === 'warn' ? 'check-pill-warn' : 'check-pill-pass';
+        const rowPill =
+          f.status === 'fail' ? 'pill-fail' : f.status === 'warn' ? 'pill-warn' : 'pill-pass';
         findingsList.appendChild(
           el(
             'div',
@@ -488,7 +481,7 @@ export function mountInspector(tabsRoot, stageRoot) {
               'div',
               { className: 'check-row-head' },
               el('span', { className: 'check-name' }, f.label),
-              el('span', { className: `check-pill ${pillCls}` }, f.status.toUpperCase())
+              el('span', { className: `status-pill ${rowPill}` }, f.status.toUpperCase())
             ),
             el('p', { className: 'check-detail' }, f.detail)
           )
@@ -496,26 +489,25 @@ export function mountInspector(tabsRoot, stageRoot) {
       }
 
       rightMount.appendChild(
-        el('span', { className: 'mono-label' }, mm ? 'SCRIPTED REPLAY · MULTIMODAL VERIFIER' : 'SCRIPTED REPLAY · TEXT-ONLY JUDGE')
+        el('span', { className: 'mono-label' }, mm ? 'Scripted replay · Multimodal verifier' : 'Scripted replay · Text-only judge')
       );
       rightMount.appendChild(
         el(
           'div',
-          { className: 'diag-summary' },
-          el('span', { className: `stamp ${stampCls}`, dataset: { testid: 'mm-verdict-stamp' } }, verdict.badge),
-          el('span', { className: 'mono-meta' }, mm ? 'Payload: item JSON + rendered SVG' : 'Payload: item JSON + text only')
+          { className: 'diag-bar' },
+          el('span', { className: `status-pill ${pillCls}`, dataset: { testid: 'mm-verdict-stamp' } }, verdict.badge),
+          el('span', { className: 'mono-meta' }, mm ? 'Payload: JSON + rendered SVG' : 'Payload: JSON + text only')
         )
       );
-      rightMount.appendChild(el('p', { className: 'specimen-why' }, verdict.summary));
+      rightMount.appendChild(el('p', { className: 'case-why' }, verdict.summary));
       rightMount.appendChild(findingsList);
       rightMount.appendChild(
         el(
           'div',
-          { className: 'rationale-box' },
-          el('strong', {}, 'Operational takeaway: '),
+          { className: 'note-callout' },
           mm
-            ? 'Passing the rendered SVG catches the −13 μmol/min Trial 4 error and inverted denaturation trend immediately, quarantining a broken science item before course publish.'
-            : 'Switch to "Multimodal Verifier" to see what happens when the verifier actually inspects the rendered figure.'
+            ? 'Sending the rendered SVG catches the -13 μmol/min Trial 4 error and inverted trend before publish.'
+            : 'Switch to "Multimodal verifier" to see what happens when the check actually reads the plotted figure.'
         )
       );
     }
@@ -523,25 +515,25 @@ export function mountInspector(tabsRoot, stageRoot) {
     const card = specimen.assessmentCard;
     const left = el(
       'div',
-      { className: 'specimen-left' },
+      { className: 'case-left' },
       el(
         'div',
-        { className: 'editor-toolbar' },
-        el('span', { className: 'mono-label' }, 'LAB FIGURE (TOGGLE JUDGE MODALITY)'),
+        { className: 'toolbar' },
+        el('span', { className: 'mono-label' }, 'Lab figure (switch judge mode)'),
         el('div', { className: 'mode-switch', role: 'group', 'aria-label': 'Judge modality mode' }, textOnlyBtn, multimodalBtn)
       ),
       svgWrap,
       el(
         'div',
-        { className: 'record-card' },
+        { className: 'item-card' },
         el(
           'div',
-          { className: 'record-card-head' },
+          { className: 'item-card-head' },
           el('span', { className: 'mono-label' }, `CANDIDATE ITEM · ${card.id}`),
-          el('span', { className: 'decision-chip chip-brass' }, 'KEYED ANSWER A')
+          el('span', { className: 'status-pill pill-warn' }, 'KEYED A')
         ),
-        el('p', { className: 'record-prompt' }, card.stem),
-        el('p', { className: 'record-response', style: 'margin-bottom:0.65rem' }, card.keyedAnswer),
+        el('p', { className: 'item-stem' }, card.stem),
+        el('p', { className: 'check-detail', style: 'margin:0 0 0.65rem' }, card.keyedAnswer),
         el(
           'div',
           { className: 'kv-grid' },
@@ -554,7 +546,7 @@ export function mountInspector(tabsRoot, stageRoot) {
             )
           )
         ),
-        el('p', { className: 'item-rationale-inline' }, card.rationaleText)
+        el('p', { className: 'item-rationale' }, card.rationaleText)
       )
     );
 
@@ -562,8 +554,8 @@ export function mountInspector(tabsRoot, stageRoot) {
     return el(
       'div',
       {},
-      renderBanner(specimen, { stampNode: bannerStamp }),
-      el('div', { className: 'specimen-body' }, left, rightMount)
+      renderCaseHeader(specimen, { pillNode: headerPill }),
+      el('div', { className: 'case-body' }, left, rightMount)
     );
   }
 
@@ -571,74 +563,74 @@ export function mountInspector(tabsRoot, stageRoot) {
     const detAudit = runDeterministicAudit(specimen.item);
     const left = el(
       'div',
-      { className: 'specimen-left' },
+      { className: 'case-left' },
       el(
         'div',
-        { className: 'artifact-box' },
-        el('div', { className: 'artifact-title' }, el('span', { className: 'mono-label' }, specimen.sourceTitle)),
-        el('p', { className: 'source-excerpt-text' }, specimen.sourceExcerpt)
+        { className: 'panel-box' },
+        el('div', { className: 'panel-head' }, el('span', { className: 'mono-label' }, specimen.sourceTitle)),
+        el('p', { className: 'passage-text' }, specimen.sourceExcerpt)
       ),
       el(
         'div',
-        { className: 'record-card is-conflict-record' },
+        { className: 'item-card is-fail-card' },
         el(
           'div',
-          { className: 'record-card-head' },
-          el('span', { className: 'mono-label' }, `CANDIDATE READING ITEM · ${specimen.item.id}`),
-          el('span', { className: 'decision-chip chip-fail' }, `KEYED: ${specimen.item.correctKey}`)
+          { className: 'item-card-head' },
+          el('span', { className: 'mono-label' }, `READING ITEM · ${specimen.item.id}`),
+          el('span', { className: 'status-pill pill-fail' }, `KEYED ${specimen.item.correctKey}`)
         ),
-        el('p', { className: 'record-prompt' }, specimen.item.stem),
+        el('p', { className: 'item-stem' }, specimen.item.stem),
         renderOptionsList(specimen.item, { rivalKey: 'D', keyLabel: `KEYED ${specimen.item.correctKey}` }),
-        el('p', { className: 'item-rationale-inline' }, `Authored rationale: ${specimen.item.rationale}`)
+        el('p', { className: 'item-rationale' }, `Authored rationale: ${specimen.item.rationale}`)
       ),
       el(
         'div',
-        { className: 'artifact-box' },
-        el('div', { className: 'artifact-title' }, el('span', { className: 'mono-label' }, 'BLIND-SOLVE PROTOCOL (WHAT WAS STRIPPED)')),
+        { className: 'panel-box' },
+        el('div', { className: 'panel-head' }, el('span', { className: 'mono-label' }, 'Blind-solve protocol')),
         el(
           'div',
           { className: 'kv-grid' },
           el(
             'div',
             { className: 'kv-cell' },
-            el('span', { className: 'mono-meta' }, 'Hidden from panel'),
+            el('span', { className: 'mono-meta' }, 'Hidden from solvers'),
             el('strong', { className: 'mono-val' }, 'answer key + rationale')
           ),
           el(
             'div',
             { className: 'kv-cell' },
             el('span', { className: 'mono-meta' }, 'Sent to 3 families'),
-            el('strong', { className: 'mono-val' }, 'Passage + stem + A–D')
+            el('strong', { className: 'mono-val' }, 'Passage + stem + A-D')
           ),
           el(
             'div',
             { className: 'kv-cell' },
-            el('span', { className: 'mono-meta' }, 'Agreement bar'),
-            el('strong', { className: 'mono-val' }, '≥ 2/3 match keyed B')
+            el('span', { className: 'mono-meta' }, 'Pass bar'),
+            el('strong', { className: 'mono-val' }, '>= 2/3 match keyed B')
           ),
           el(
             'div',
             { className: 'kv-cell' },
             el('span', { className: 'mono-meta' }, 'Observed split'),
-            el('strong', { className: 'mono-val', style: 'color:var(--vermilion-dark)' }, '1/3 B · 2/3 D')
+            el('strong', { className: 'mono-val', style: 'color:var(--fail)' }, '1/3 B · 2/3 D')
           )
         )
       )
     );
 
-    const solversList = el('div', { className: 'auditor-list' });
+    const solversList = el('div', { className: 'solver-list' });
     for (const s of specimen.blindSolvers) {
       solversList.appendChild(
         el(
           'div',
-          { className: `auditor-card ${s.matchesKey ? 'is-match' : 'is-mismatch'}` },
+          { className: `solver-card ${s.matchesKey ? 'is-match' : 'is-mismatch'}` },
           el(
             'div',
-            { className: 'auditor-head' },
-            el('strong', { style: 'font-size:0.86rem' }, s.solver),
+            { className: 'solver-head' },
+            el('strong', {}, s.solver),
             el(
               'span',
-              { className: `check-pill ${s.matchesKey ? 'check-pill-pass' : 'check-pill-fail'}` },
+              { className: `status-pill ${s.matchesKey ? 'pill-pass' : 'pill-fail'}` },
               `PICKED ${s.pick}`
             )
           ),
@@ -649,27 +641,27 @@ export function mountInspector(tabsRoot, stageRoot) {
 
     const right = el(
       'div',
-      { className: 'specimen-right' },
-      el('span', { className: 'mono-label' }, 'LAYER 0 LIVE CHECK (SURFACE LOOKS CLEAN)'),
+      { className: 'case-right' },
+      el('span', { className: 'mono-label' }, 'Layer 0 live check (surface looks clean)'),
       el(
         'div',
-        { className: 'diag-summary' },
+        { className: 'diag-bar' },
         el(
           'span',
-          { className: `stamp ${detAudit.verdict === 'pass' ? 'stamp-sage' : 'stamp-fail'}` },
+          { className: `status-pill ${detAudit.verdict === 'pass' ? 'pill-pass' : 'pill-fail'}` },
           detAudit.verdict === 'pass'
             ? `LAYER 0 PASS · ${detAudit.passedCount}/${detAudit.evaluatedCount} EVALUATED`
             : `LAYER 0 FAIL · ${detAudit.failedCount} DEFECTS`
         ),
         el('span', { className: 'mono-meta' }, `${detAudit.elapsedMs} ms · $0.00`)
       ),
-      el('span', { className: 'mono-label', style: 'margin-top:0.25rem' }, 'LAYER 1 · SCRIPTED 3-MODEL BLIND SOLVE (KEY STRIPPED)'),
+      el('span', { className: 'mono-label', style: 'margin-top:0.25rem' }, 'Layer 1 · Scripted 3-family blind solve'),
       solversList,
-      el('span', { className: 'mono-label', style: 'margin-top:0.25rem' }, 'GATE VERDICT'),
+      el('span', { className: 'mono-label', style: 'margin-top:0.25rem' }, 'Gate verdict'),
       renderPipelineStages(specimen.pipelineStages)
     );
 
-    return el('div', {}, renderBanner(specimen), el('div', { className: 'specimen-body' }, left, right));
+    return el('div', {}, renderCaseHeader(specimen), el('div', { className: 'case-body' }, left, right));
   }
 
   function renderFeedbackFields(mount, targetObj, idPrefix, onChange) {
@@ -690,7 +682,7 @@ export function mountInspector(tabsRoot, stageRoot) {
             className: 'input-area-sm',
             id: `${idPrefix}-fb-${k}`,
             rows: '2',
-            placeholder: `Learner feedback when student picks ${k}`,
+            placeholder: `Feedback when a student picks ${k}`,
             value: targetObj.feedback[k] || '',
             onInput: (e) => {
               targetObj.feedback[k] = e.target.value;
@@ -704,43 +696,43 @@ export function mountInspector(tabsRoot, stageRoot) {
   }
 
   function renderEditableWorkbench(specimen) {
-    const rightMount = el('div', { className: 'specimen-right' });
+    const rightMount = el('div', { className: 'case-right' });
     const feedbackMount = el('div', {});
-    const bannerStamp = el('span', { className: 'stamp stamp-fail' }, '');
-    const headlineNode = el('h3', { className: 'specimen-headline' }, '');
+    const headerPill = el('span', { className: 'status-pill pill-fail' }, '');
+    const headlineNode = el('h3', { className: 'case-headline' }, '');
 
     function refreshAuditOnly() {
       const audit = runDeterministicAudit(state.editableDraft);
       clear(rightMount);
-      rightMount.appendChild(el('span', { className: 'mono-label' }, 'LIVE DETERMINISTIC ENGINE (UPDATES ON EVERY KEYSTROKE)'));
+      rightMount.appendChild(el('span', { className: 'mono-label' }, 'Live deterministic engine (updates as you type)'));
       rightMount.appendChild(renderCheckList(audit));
 
-      const stamp = verdictSummaryStamp(audit);
-      bannerStamp.className = `stamp ${stamp.cls}`;
-      bannerStamp.textContent = stamp.text;
+      const pill = verdictPill(audit);
+      headerPill.className = `status-pill ${pill.cls}`;
+      headerPill.textContent = pill.text;
 
       headlineNode.textContent =
         audit.failedCount > 0
-          ? `${audit.failedCount} assessment defect${audit.failedCount === 1 ? '' : 's'} caught live — edit any field or apply the fix to watch each gate flip.`
+          ? `${audit.failedCount} assessment defect${audit.failedCount === 1 ? '' : 's'} caught live. Edit any field or apply the fix below.`
           : audit.skippedCount > 0
-            ? `All ${audit.evaluatedCount} evaluated checks pass (${audit.skippedCount} not evaluated) — reset the broken item to inspect the original defects.`
-            : `All ${audit.evaluatedCount} evaluated checks pass — reset the broken item to inspect the original defects.`;
+            ? `All ${audit.evaluatedCount} evaluated checks pass (${audit.skippedCount} skipped). Reset to see the broken draft again.`
+            : `All ${audit.evaluatedCount} evaluated checks pass. Reset to see the broken draft again.`;
     }
 
     const form = el('div', { className: 'field-grid' });
     form.appendChild(
       el(
         'div',
-        { className: 'editor-toolbar' },
-        el('span', { className: 'mono-label' }, `LIVE ASSESSMENT ITEM · ${state.editableDraft.id}`),
+        { className: 'toolbar' },
+        el('span', { className: 'mono-label' }, `Draft item · ${state.editableDraft.id}`),
         el(
           'div',
-          { className: 'editor-actions' },
+          { className: 'toolbar-actions' },
           el(
             'button',
             {
               type: 'button',
-              className: 'btn btn-sage btn-sm',
+              className: 'btn btn-dark',
               dataset: { testid: 'btn-autofix' },
               onClick: () => {
                 state.editableDraft = deepClone(specimen.fixedItem);
@@ -754,7 +746,7 @@ export function mountInspector(tabsRoot, stageRoot) {
             'button',
             {
               type: 'button',
-              className: 'btn btn-ghost btn-sm',
+              className: 'btn',
               dataset: { testid: 'btn-reset-broken' },
               onClick: () => {
                 state.editableDraft = deepClone(specimen.item);
@@ -814,11 +806,11 @@ export function mountInspector(tabsRoot, stageRoot) {
       el(
         'div',
         {},
-        el('label', { className: 'field-label', for: 'edit-passage' }, 'Attached passage / stimulus excerpt (verifies DET-04 quotes)'),
+        el('label', { className: 'field-label', for: 'edit-passage' }, 'Attached passage / stimulus excerpt (DET-04)'),
         el('textarea', {
           className: 'input-area',
           id: 'edit-passage',
-          placeholder: 'Passage excerpt verifies DET-04 quotes; graph/figure references require the visual toggle below.',
+          placeholder: 'Passage excerpt verifies DET-04 quotes. Graph or figure references require the visual checkbox below.',
           value: state.editableDraft.passage,
           onInput: (e) => {
             state.editableDraft.passage = e.target.value;
@@ -831,13 +823,13 @@ export function mountInspector(tabsRoot, stageRoot) {
     form.appendChild(
       el(
         'label',
-        { className: 'toggle-card', for: 'edit-has-visual' },
+        { className: 'toggle-row', for: 'edit-has-visual' },
         visualCheck,
         el(
           'span',
           { className: 'toggle-copy' },
           el('strong', {}, 'Rendered figure / graph asset attached (DET-06)'),
-          el('small', {}, 'Required whenever a stem references a graph, diagram, or figure; passage text alone cannot satisfy visual verification.')
+          el('small', {}, 'Required whenever a stem references a graph, diagram, or figure.')
         )
       )
     );
@@ -896,9 +888,8 @@ export function mountInspector(tabsRoot, stageRoot) {
     form.appendChild(
       el(
         'div',
-        { className: 'rationale-box' },
-        el('strong', {}, 'Try fixing each gate live: '),
-        'Balance Option B length (DET-03), attach passage text for the quote (DET-04), remove [INSERT CCSS STANDARD] (DET-05), tick the visual asset box (DET-06), align "Choice C" to B (DET-08), and replace the canned feedback on A & D (DET-09).'
+        { className: 'note-callout' },
+        'Fix each check live: trim Option B (DET-03), attach passage text for the quote (DET-04), strip [INSERT CCSS STANDARD] (DET-05), tick the visual asset box (DET-06), change "Choice C" to B (DET-08), and replace the canned feedback on A and D (DET-09).'
       )
     );
 
@@ -906,8 +897,8 @@ export function mountInspector(tabsRoot, stageRoot) {
     return el(
       'div',
       {},
-      renderBanner(specimen, { headlineNode, stampNode: bannerStamp }),
-      el('div', { className: 'specimen-body' }, el('div', { className: 'specimen-left' }, form), rightMount)
+      renderCaseHeader(specimen, { headlineNode, pillNode: headerPill }),
+      el('div', { className: 'case-body' }, el('div', { className: 'case-left' }, form), rightMount)
     );
   }
 
@@ -921,26 +912,26 @@ export function mountInspector(tabsRoot, stageRoot) {
 
     const left = el(
       'div',
-      { className: 'specimen-left' },
+      { className: 'case-left' },
       el(
         'span',
         { className: 'mono-label' },
-        `${itemAudits.filter(({ audit }) => audit.verdict === 'pass').length}/${itemAudits.length} BANK ITEMS PASS LIVE SINGLE-ITEM QC`
+        `${itemAudits.filter(({ audit }) => audit.verdict === 'pass').length}/${itemAudits.length} bank items pass live single-item QC`
       ),
       el(
         'div',
-        { className: 'pool-items-list' },
+        { className: 'pool-list' },
         itemAudits.map(({ item, audit }) =>
           el(
             'div',
-            { className: 'pool-item-card' },
+            { className: 'pool-card' },
             el(
               'div',
-              { className: 'pool-item-top' },
+              { className: 'pool-card-top' },
               el('strong', { className: 'mono-val' }, item.id),
               el(
                 'span',
-                { className: `check-pill ${audit.verdict === 'pass' ? 'check-pill-pass' : 'check-pill-fail'}` },
+                { className: `status-pill ${audit.verdict === 'pass' ? 'pill-pass' : 'pill-fail'}` },
                 `${audit.verdict.toUpperCase()} (${audit.passedCount}/${audit.evaluatedCount})`
               )
             ),
@@ -962,7 +953,7 @@ export function mountInspector(tabsRoot, stageRoot) {
       const tr = el('tr', {}, el('th', {}, rowItem.id.replace(/^[A-Z]+-/, '#')));
       pool.matrix[i].forEach((val, j) => {
         const cls = i === j ? 'matrix-cell-diag' : val >= 0.32 ? 'matrix-cell-high' : '';
-        tr.appendChild(el('td', { className: cls }, i === j ? '—' : val.toFixed(2)));
+        tr.appendChild(el('td', { className: cls }, i === j ? '-' : val.toFixed(2)));
       });
       tbody.appendChild(tr);
     });
@@ -970,15 +961,15 @@ export function mountInspector(tabsRoot, stageRoot) {
 
     const right = el(
       'div',
-      { className: 'specimen-right' },
-      el('span', { className: 'mono-label' }, 'LIVE POOL DIVERSITY AUDIT'),
+      { className: 'case-right' },
+      el('span', { className: 'mono-label' }, 'Live pool diversity check'),
       el(
         'div',
-        { className: 'diag-summary' },
+        { className: 'diag-bar' },
         el(
           'span',
-          { className: `stamp ${pool.verdict === 'fail' ? 'stamp-fail' : 'stamp-sage'}` },
-          pool.verdict === 'fail' ? 'FAIL · POOL MONOCULTURE' : 'PASS · DIVERSE POOL'
+          { className: `status-pill ${pool.verdict === 'fail' ? 'pill-fail' : 'pill-pass'}` },
+          pool.verdict === 'fail' ? 'FAIL · MONOCULTURE' : 'PASS · DIVERSE POOL'
         ),
         el(
           'div',
@@ -988,25 +979,24 @@ export function mountInspector(tabsRoot, stageRoot) {
           el('span', {}, `Unique 6-word openings: ${pool.uniqueOpenings}/${pool.itemCount}`)
         )
       ),
-      el('span', { className: 'mono-label' }, 'PAIRWISE BIGRAM SIMILARITY (LEARNER-FACING TEXT, FLAGGED AT ≥ 0.32)'),
+      el('span', { className: 'mono-label' }, 'Pairwise bigram overlap (learner text, flagged >= 0.32)'),
       table,
       el(
         'div',
-        { className: 'rationale-box' },
-        el('strong', {}, 'Diagnosis: '),
+        { className: 'note-callout' },
         allPass
-          ? `Every question above passes all ${itemAudits[0].audit.evaluatedCount} evaluated single-item checks. Computed strictly from learner-facing stems and options, the generator reused one 6-word opening across all ${pool.itemCount} items (${pool.meanPairwise.toFixed(2)} mean overlap; ${pool.maxOpeningReusePct}% opening reuse; threshold ≥ 0.32)—quarantined for bank diversification.`
-          : 'Pool diversity check flagged stem-template convergence across items.'
+          ? `Every question passes all ${itemAudits[0].audit.evaluatedCount} evaluated single-item checks. Measured strictly on learner-facing stems and options, one 6-word opening repeats across all ${pool.itemCount} items (${pool.meanPairwise.toFixed(2)} mean overlap; ${pool.maxOpeningReusePct}% opening reuse; threshold >= 0.32).`
+          : 'Pool diversity check flagged stem-template collapse across items.'
       )
     );
 
-    return el('div', {}, renderBanner(specimen), el('div', { className: 'specimen-body' }, left, right));
+    return el('div', {}, renderCaseHeader(specimen), el('div', { className: 'case-body' }, left, right));
   }
 
   function renderSandbox() {
-    const rightMount = el('div', { className: 'specimen-right' });
+    const rightMount = el('div', { className: 'case-right' });
     const sbFeedbackMount = el('div', {});
-    const bannerStamp = el('span', { className: 'stamp stamp-brass' }, '');
+    const headerPill = el('span', { className: 'status-pill pill-warn' }, '');
     const statusLine = el('span', { className: 'mono-meta', role: 'status', 'aria-live': 'polite' }, state.sandboxStatusMsg);
 
     function clearStatus() {
@@ -1024,7 +1014,7 @@ export function mountInspector(tabsRoot, stageRoot) {
         'button',
         {
           type: 'button',
-          className: 'btn btn-ghost btn-sm',
+          className: 'btn',
           dataset: { testid: 'btn-copy-receipt' },
           onClick: async () => {
             const payload = JSON.stringify({ item: state.sandboxItem, audit }, null, 2);
@@ -1033,19 +1023,19 @@ export function mountInspector(tabsRoot, stageRoot) {
               state.sandboxStatusMsg = 'JSON receipt copied to clipboard.';
               statusLine.textContent = state.sandboxStatusMsg;
             } catch {
-              state.sandboxStatusMsg = 'Clipboard blocked — use Download JSON.';
+              state.sandboxStatusMsg = 'Clipboard blocked. Use Download JSON.';
               statusLine.textContent = state.sandboxStatusMsg;
             }
           },
         },
-        'Copy JSON receipt'
+        'Copy JSON'
       );
 
       const dlBtn = el(
         'button',
         {
           type: 'button',
-          className: 'btn btn-ghost btn-sm',
+          className: 'btn',
           onClick: () => {
             const payload = JSON.stringify({ item: state.sandboxItem, audit }, null, 2);
             const blob = new Blob([payload], { type: 'application/json' });
@@ -1065,45 +1055,48 @@ export function mountInspector(tabsRoot, stageRoot) {
       rightMount.appendChild(
         el(
           'div',
-          { className: 'editor-toolbar' },
-          el('span', { className: 'mono-label' }, 'LIVE 9-CHECK DETERMINISTIC RECEIPT'),
-          el('div', { className: 'editor-actions' }, copyBtn, dlBtn)
+          { className: 'toolbar' },
+          el('span', { className: 'mono-label' }, 'Live 9-check receipt'),
+          el('div', { className: 'toolbar-actions' }, copyBtn, dlBtn)
         )
       );
       rightMount.appendChild(statusLine);
       rightMount.appendChild(renderCheckList(audit));
 
-      const stamp = verdictSummaryStamp(audit);
-      bannerStamp.className = `stamp ${stamp.cls}`;
-      bannerStamp.textContent = stamp.text;
+      const pill = verdictPill(audit);
+      headerPill.className = `status-pill ${pill.cls}`;
+      headerPill.textContent = pill.text;
     }
 
-    const banner = el(
+    const header = el(
       'div',
-      { className: 'specimen-banner' },
+      { className: 'case-header' },
       el(
         'div',
-        { className: 'specimen-banner-copy' },
+        { className: 'case-header-copy' },
         el(
           'div',
-          { className: 'specimen-meta-line' },
-          el('span', { className: 'mono-label' }, 'SANDBOX · DET-01..09'),
-          el('span', { className: 'mode-tag mode-tag-live' }, 'Live in-browser engine')
+          { className: 'case-meta' },
+          el('span', {}, 'Sandbox'),
+          el('span', {}, '·'),
+          el('span', {}, 'DET-01 to DET-09'),
+          el('span', {}, '·'),
+          el('span', {}, 'Local browser JS')
         ),
-        el('h3', { className: 'specimen-headline' }, 'Paste or edit any multiple-choice assessment item.'),
+        el('h3', { className: 'case-headline' }, 'Paste or edit any multiple-choice item.'),
         el(
           'p',
-          { className: 'specimen-why' },
-          'Runs all 9 deterministic EdTech item checks locally in your browser (schema, duplicate options, U3/U4 length cueing, grounded quotes, placeholders, visual/passage attachment, sibling contradictions, rationale alignment, and distractor feedback)—nothing leaves the page.'
+          { className: 'case-why' },
+          'Runs all 9 deterministic checks locally (schema, duplicate options, U3/U4 length cueing, grounded quotes, placeholders, figure/passage attachment, sibling conflicts, rationale alignment, and distractor feedback). Nothing leaves the page.'
         )
       ),
-      bannerStamp
+      headerPill
     );
 
     const form = el('div', { className: 'field-grid' });
     const presetBar = el(
       'div',
-      { className: 'editor-actions' },
+      { className: 'toolbar-actions' },
       Object.entries(SANDBOX_TEMPLATES).map(([key, tpl]) => {
         const count = runDeterministicAudit(tpl.item).failedCount;
         const suffix = count === 0 ? '0 defects' : `${count} defect${count === 1 ? '' : 's'}`;
@@ -1111,7 +1104,7 @@ export function mountInspector(tabsRoot, stageRoot) {
           'button',
           {
             type: 'button',
-            className: 'btn btn-ghost btn-sm',
+            className: 'btn',
             dataset: { testid: `preset-${key}` },
             onClick: () => {
               state.sandboxItem = deepClone(tpl.item);
@@ -1182,7 +1175,7 @@ export function mountInspector(tabsRoot, stageRoot) {
         el('textarea', {
           className: 'input-area',
           id: 'sb-passage',
-          placeholder: 'Optional passage or source excerpt (verifies DET-04 quotes and passage references)',
+          placeholder: 'Optional passage or excerpt (verifies DET-04 quotes and passage references)',
           value: state.sandboxItem.passage || '',
           onInput: (e) => {
             state.sandboxItem.passage = e.target.value;
@@ -1196,13 +1189,13 @@ export function mountInspector(tabsRoot, stageRoot) {
     form.appendChild(
       el(
         'label',
-        { className: 'toggle-card', for: 'sb-has-visual' },
+        { className: 'toggle-row', for: 'sb-has-visual' },
         sbVisualCheck,
         el(
           'span',
           { className: 'toggle-copy' },
           el('strong', {}, 'Rendered figure / graph asset attached (DET-06)'),
-          el('small', {}, 'Check if a rendered chart, diagram, or lab figure accompanies this item.')
+          el('small', {}, 'Check if a chart, diagram, or lab figure accompanies this item.')
         )
       )
     );
@@ -1211,7 +1204,7 @@ export function mountInspector(tabsRoot, stageRoot) {
       el(
         'div',
         {},
-        el('label', { className: 'field-label', for: 'sb-key' }, 'Keyed answer (A–D)'),
+        el('label', { className: 'field-label', for: 'sb-key' }, 'Keyed answer (A-D)'),
         keySel
       )
     );
@@ -1269,13 +1262,13 @@ export function mountInspector(tabsRoot, stageRoot) {
       form.appendChild(
         el(
           'div',
-          { className: 'conflict-card' },
-          el('span', { className: 'mono-label', style: 'color: var(--vermilion-dark)' }, `ATTACHED SIBLING ITEM · ${sib.id}`),
+          { className: 'conflict-box' },
+          el('span', { className: 'mono-label', style: 'color: var(--fail)' }, `Attached sibling item · ${sib.id}`),
           el('p', { className: 'check-detail' }, `Sibling stem: ${sib.stem}`),
           el(
             'p',
             { className: 'check-detail' },
-            `Verified sibling key: Choice ${sib.correctKey} ("${sibKeyText}"). Align both Keyed answer and Answer rationale above to Choice ${sib.correctKey} to reconcile with the passage and clear DET-07 & DET-08.`
+            `Verified sibling key: Choice ${sib.correctKey} ("${sibKeyText}"). Set both Keyed answer and Answer rationale above to Choice ${sib.correctKey} to clear DET-07 and DET-08.`
           )
         )
       );
@@ -1285,8 +1278,8 @@ export function mountInspector(tabsRoot, stageRoot) {
     return el(
       'div',
       {},
-      banner,
-      el('div', { className: 'specimen-body' }, el('div', { className: 'specimen-left' }, form), rightMount)
+      header,
+      el('div', { className: 'case-body' }, el('div', { className: 'case-left' }, form), rightMount)
     );
   }
 

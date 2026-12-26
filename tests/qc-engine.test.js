@@ -7,7 +7,6 @@ import { fileURLToPath } from 'node:url';
 import {
   runDeterministicAudit,
   analyzePoolDiversity,
-  simulateCalibration,
   extractQuotedSpans,
   extractAssertedOptionLetters,
   normalizeText,
@@ -17,6 +16,7 @@ import {
   SPECIMENS,
   SANDBOX_TEMPLATES,
   APPLICATIONS_BUILT,
+  FIELD_NOTES,
 } from '../src/data/specimens.js';
 import {
   HYBRID_GRADER_PROMPT,
@@ -483,30 +483,6 @@ test('Case 05 bank items pass single-item QC live while failing pool diversity; 
   assert.equal(analyzePoolDiversity([]).verdict, 'skip');
 });
 
-test('simulateCalibration default (74) meets <1.0% target with itemsReachingLLM defined and ~47% L0 savings', () => {
-  const def = simulateCalibration();
-  assert.equal(def.strictness, 74);
-  assert.ok(def.escapeRatePct < 1.0, `Expected escape < 1.0%, got ${def.escapeRatePct}`);
-  assert.ok(def.shippedDefects < 10, `Expected < 10 shipped defects of 1,000, got ${def.shippedDefects}`);
-  assert.equal(def.meetsTarget, true);
-  assert.ok(def.costSavedPct >= 44 && def.costSavedPct <= 50, `Expected ~47% L0 savings, got ${def.costSavedPct}%`);
-  assert.equal(typeof def.itemsReachingLLM, 'number');
-  assert.ok(def.itemsReachingLLM > 0);
-
-  const noMm = simulateCalibration({ useMultimodal: false });
-  assert.ok(noMm.escapeRatePct > def.escapeRatePct, 'Disabling multimodal checks must raise escape rate');
-
-  const noL0 = simulateCalibration({ useDeterministicFirst: false });
-  assert.equal(noL0.itemsReachingLLM, 1000);
-  assert.ok(noL0.estimatedCostUsd > def.estimatedCostUsd);
-
-  const zeroDefect = simulateCalibration({ baseDefectRate: 0 });
-  assert.equal(Number.isNaN(zeroDefect.defectRecallPct), false);
-  assert.equal(zeroDefect.defectRecallPct, 100);
-  const s71 = simulateCalibration({ strictness: 71 });
-  assert.equal(s71.meetsTarget, s71.escapeRatePct < 1.0 && s71.shippedDefects < 10);
-});
-
 test('Hybrid Grader (APP 02) resolves canonical passes and known errors at $0 and escalates unlisted valid phrasing', () => {
   assert.equal(gradeHybridResponse(HYBRID_GRADER_PROMPT.presets[0].text).route, 'deterministic_pass');
   assert.equal(gradeHybridResponse(HYBRID_GRADER_PROMPT.presets[1].text).route, 'deterministic_error');
@@ -594,10 +570,16 @@ test('Importmap ?v= token parity and all three appshot PNG assets exist on disk'
   }
 });
 
-test('Voice, safe-DOM, honest EdTech scope, and local confidentiality denylist gates hold across all public files', () => {
+test('Voice, zero em-dash, safe-DOM, honest EdTech scope, and local confidentiality denylist gates hold across all public files', () => {
+  assert.equal(FIELD_NOTES.length, 4);
+  for (const note of FIELD_NOTES.slice(0, 3)) {
+    assert.ok(note.body.join(' ').includes("'"), `Note ${note.id} should keep natural contractions`);
+  }
+  assert.equal(findCheck(runDeterministicAudit(BASE_ITEM), 'DET-08').name, 'Rationale-Key Alignment');
   const publicFiles = [
     path.join(ROOT, 'index.html'),
     path.join(ROOT, 'styles.css'),
+    path.join(ROOT, 'README.md'),
     path.join(ROOT, 'src/data/site-config.js'),
     path.join(ROOT, 'src/data/specimens.js'),
     path.join(ROOT, 'src/engine/qc-engine.js'),
@@ -605,21 +587,43 @@ test('Voice, safe-DOM, honest EdTech scope, and local confidentiality denylist g
     path.join(ROOT, 'src/ui/dom.js'),
     path.join(ROOT, 'src/ui/visual-diagrams.js'),
     path.join(ROOT, 'src/ui/inspector.js'),
-    path.join(ROOT, 'src/ui/calibration-lab.js'),
     path.join(ROOT, 'src/ui/apps-showcase.js'),
     path.join(ROOT, 'src/main.js'),
   ];
 
   const bannedPatterns = [
-    /\bit['’]s\s+not\s+[^.,;]{2,50}[,—-]\s*it['’]s\b/i,
-    /\bisn['’]t\s+[^.,;]{2,50}[,—-]\s*it['’]s\b/i,
-    /\bnot\s+just\s+[^.,;]{2,40}[,—-]\s*it['’]s\b/i,
+    /\u2014/,
+    /\bit['’]s\s+not\s+[^.,;]{2,50}[,-]\s*it['’]s\b/i,
+    /\bisn['’]t\s+[^.,;]{2,50}[,-]\s*it['’]s\b/i,
+    /\bnot\s+just\s+[^.,;]{2,40}[,-]\s*it['’]s\b/i,
     /\binstead\s+of\b/i,
     /\brather\s+than\b/i,
+    /\bdelve\b/i,
+    /\btapestry\b/i,
+    /\btestament\b/i,
+    /\bunderscor(?:es|ing)\b/i,
+    /\bintricacies\b/i,
+    /\bmultifaceted\b/i,
+    /\bit\s+is\s+important\s+to\s+note\b/i,
+    /\bit['’]s\s+important\s+to\s+note\b/i,
+    /\bin\s+order\s+to\b/i,
+    /\bplays\s+a\s+(?:key|pivotal)\s+role\b/i,
+    /\bnot\s+only\s+that\b/i,
+    /\bwhen\s+it\s+comes\s+to\b/i,
+    /\bneedless\s+to\s+say\b/i,
+    /\bthe\s+hard\s+part\s+isn['’]t\b/i,
+    /\bthe\s+real\s+question\s+is\b/i,
+    /\bhere['’]s\s+the\s+part\s+nobody\b/i,
+    /\bthe\s+easy\s+half\b/i,
+    /\bthe\s+hard\s+half\b/i,
     /\bstructural\s+pluralism\b/i,
     /\bgrade\s+its\s+own\s+homework\b/i,
     /\bearned\s+the\s+expensive\s+way\b/i,
-    /\bSystems\s+Built\s+&(?:amp;)?\s+Proven\b/i,
+    /\bSystems\s+Built\b/i,
+    /\bCalibration\s+Lab\b/i,
+    /\bProduction\s+Patterns\b/i,
+    /paper-grain/i,
+    /Newsreader/i,
     /Enable optional contact links in/i,
     /~80%/,
     /captured\s+judge\s+trace/i,
@@ -650,7 +654,7 @@ test('Voice, safe-DOM, honest EdTech scope, and local confidentiality denylist g
       .map((line) => line.trim())
       .filter((line) => line && !line.startsWith('#'));
 
-    const allTrackedFiles = [...publicFiles, path.join(ROOT, 'README.md'), path.join(ROOT, 'tests/qc-engine.test.js')];
+    const allTrackedFiles = [...publicFiles, path.join(ROOT, 'tests/qc-engine.test.js')];
     for (const file of allTrackedFiles) {
       const content = fs.readFileSync(file, 'utf8');
       const rel = path.relative(ROOT, file);

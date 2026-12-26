@@ -1,18 +1,14 @@
 /**
- * Public portfolio configuration.
- * Enable any optional link below before publishing.
+ * Public site configuration.
+ * Set any optional link below when ready to display publicly.
  */
 export const SITE_CONFIG = {
   displayName: 'Ilma Cohadzic',
-  mastheadMark: 'ILMA COHADZIC',
-  mastheadTag: 'AI VERIFICATION & SYSTEMS',
-  location: 'Remote · Europe / US Hours',
-  // Opt-in public links. Leave null until ready to display publicly.
+  location: 'Remote (Europe / US hours)',
   email: null,
   githubUrl: null,
   linkedinUrl: null,
+  xUrl: null,
   substackUrl: null,
   year: '2026',
-  contactNote:
-    'Standalone portfolio of AI verification pipelines, evaluation tooling, and production web systems.',
 };
