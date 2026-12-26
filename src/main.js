@@ -64,7 +64,7 @@ function hydrateConfig() {
   const footerLeft = document.getElementById('footer-left');
 
   if (brandText) brandText.textContent = SITE_CONFIG.displayName;
-  if (footerLeft) footerLeft.textContent = `${SITE_CONFIG.displayName} · ${SITE_CONFIG.year}`;
+  if (footerLeft) footerLeft.textContent = `${SITE_CONFIG.displayName}, ${SITE_CONFIG.year}`;
 
   const contacts = getContactItems();
 
@@ -96,7 +96,7 @@ function hydrateConfig() {
 
     for (const c of contacts) {
       const attrs = {
-        className: 'contact-tile',
+        className: 'contact-row',
         href: c.href,
         dataset: { testid: `contact-${c.id}` },
       };
@@ -110,16 +110,11 @@ function hydrateConfig() {
           attrs,
           el(
             'span',
-            { className: 'contact-tile-top' },
-            el(
-              'span',
-              { className: 'contact-tile-label' },
-              c.label,
-              c.external ? el('span', { className: 'sr-only' }, ' (opens in new tab)') : null
-            ),
-            el('span', { className: 'contact-tile-arrow', 'aria-hidden': 'true' }, c.external ? '↗' : '→')
+            { className: 'contact-row-label' },
+            c.label,
+            c.external ? el('span', { className: 'sr-only' }, ' (opens in new tab)') : null
           ),
-          el('span', { className: 'contact-tile-detail' }, c.detail)
+          el('span', { className: 'contact-row-detail' }, c.detail)
         )
       );
     }
@@ -130,7 +125,7 @@ function hydrateConfig() {
           'button',
           {
             type: 'button',
-            className: 'contact-tile contact-tile-btn',
+            className: 'contact-row',
             dataset: { testid: 'btn-copy-email' },
             onClick: async () => {
               try {
@@ -141,13 +136,8 @@ function hydrateConfig() {
               }
             },
           },
-          el(
-            'span',
-            { className: 'contact-tile-top' },
-            el('span', { className: 'contact-tile-label' }, 'Copy email'),
-            el('span', { className: 'contact-tile-arrow', 'aria-hidden': 'true' }, '⧉')
-          ),
-          el('span', { className: 'contact-tile-detail' }, SITE_CONFIG.email)
+          el('span', { className: 'contact-row-label' }, 'Copy email'),
+          el('span', { className: 'contact-row-detail' }, SITE_CONFIG.email)
         )
       );
     }
@@ -159,18 +149,16 @@ function renderFieldNotes() {
   if (!root) return;
   clear(root);
 
-  FIELD_NOTES.forEach((note, idx) => {
-    const num = String(idx + 1).padStart(2, '0');
+  for (const note of FIELD_NOTES) {
     root.appendChild(
       el(
         'article',
-        { className: 'note-card', id: note.id },
-        el('span', { className: 'note-num' }, num),
+        { className: 'note-entry', id: note.id },
         el('h3', { className: 'note-title' }, note.title),
         note.body.map((para) => el('p', {}, para))
       )
     );
-  });
+  }
 }
 
 function safeMount(label, fn) {

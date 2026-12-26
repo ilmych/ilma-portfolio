@@ -1,7 +1,8 @@
 import { svgEl } from './dom.js';
 
 /**
- * Renders the Enzyme Catalysis Rate chart (Case 02: AP Science & Quantitative Reading).
+ * Renders the Enzyme Catalysis Rate chart (Case 02: AP Science & Quantitative Reading)
+ * using the page's Botanical Pine CSS palette tokens.
  * Compact 280x205 viewBox with >=13.5px SVG labels so every text label renders >= 11px even on 320px phones.
  */
 export function renderEnzymeTrialChart(multimodalMode) {
@@ -26,7 +27,7 @@ export function renderEnzymeTrialChart(multimodalMode) {
         markerHeight: '6.5',
         orient: 'auto-start-reverse',
       },
-      svgEl('path', { d: 'M 0 1.2 L 9 5 L 0 8.8 z', fill: '#b42318' })
+      svgEl('path', { d: 'M 0 1.2 L 9 5 L 0 8.8 z', fill: 'var(--fail)' })
     )
   );
   svg.appendChild(defs);
@@ -47,7 +48,7 @@ export function renderEnzymeTrialChart(multimodalMode) {
         y1: y,
         x2: plotRight,
         y2: y,
-        stroke: tick === 0 ? '#a8a8a3' : '#eaeae7',
+        stroke: tick === 0 ? 'var(--rule-strong)' : 'var(--rule)',
         'stroke-width': '1',
       })
     );
@@ -58,8 +59,8 @@ export function renderEnzymeTrialChart(multimodalMode) {
           x: plotLeft - 6,
           y: y + 4.5,
           'text-anchor': 'end',
-          fill: '#6c6c6c',
-          'font-family': 'JetBrains Mono, monospace',
+          fill: 'var(--muted)',
+          'font-family': 'var(--font-mono)',
           'font-size': '13.5',
         },
         `${tick}`
@@ -79,8 +80,8 @@ export function renderEnzymeTrialChart(multimodalMode) {
     const topY = sy(d.rendered);
     const barH = plotBottom - topY;
     const isT4 = d.t === 'T4';
-    const fill = multimodalMode && isT4 ? 'rgba(180,35,24,0.16)' : '#ececea';
-    const stroke = multimodalMode && isT4 ? '#b42318' : '#737373';
+    const fill = multimodalMode && isT4 ? 'var(--fail-row-tint)' : 'var(--paper-well)';
+    const stroke = multimodalMode && isT4 ? 'var(--fail)' : 'var(--field-border)';
 
     svg.appendChild(
       svgEl('rect', {
@@ -102,8 +103,8 @@ export function renderEnzymeTrialChart(multimodalMode) {
           x: d.cx,
           y: topY + 21,
           'text-anchor': 'middle',
-          fill: multimodalMode && isT4 ? '#911d14' : '#111111',
-          'font-family': 'JetBrains Mono, monospace',
+          fill: multimodalMode && isT4 ? 'var(--fail)' : 'var(--ink)',
+          'font-family': 'var(--font-mono)',
           'font-size': '14',
           'font-weight': '600',
           'data-svg-label': `bar-${d.t}`,
@@ -119,8 +120,8 @@ export function renderEnzymeTrialChart(multimodalMode) {
           x: d.cx,
           y: plotBottom + 22,
           'text-anchor': 'middle',
-          fill: '#454545',
-          'font-family': 'JetBrains Mono, monospace',
+          fill: 'var(--ink-2)',
+          'font-family': 'var(--font-mono)',
           'font-size': '14',
           'font-weight': '600',
         },
@@ -136,7 +137,7 @@ export function renderEnzymeTrialChart(multimodalMode) {
     svgEl('path', {
       d: lineD,
       fill: 'none',
-      stroke: '#111111',
+      stroke: 'var(--ink)',
       'stroke-width': '2.2',
     })
   );
@@ -146,7 +147,7 @@ export function renderEnzymeTrialChart(multimodalMode) {
         cx: d.cx,
         cy: sy(d.rendered),
         r: 3.8,
-        fill: multimodalMode && d.t === 'T4' ? '#b42318' : '#111111',
+        fill: multimodalMode && d.t === 'T4' ? 'var(--fail)' : 'var(--ink)',
       })
     );
   });
@@ -161,8 +162,8 @@ export function renderEnzymeTrialChart(multimodalMode) {
         width: barW,
         height: renderedT4Y - claimedT4Y,
         rx: 2.5,
-        fill: 'rgba(180,35,24,0.05)',
-        stroke: '#b42318',
+        fill: 'var(--fail-bg)',
+        stroke: 'var(--fail)',
         'stroke-width': '1.5',
         'stroke-dasharray': '4 3',
       })
@@ -174,13 +175,13 @@ export function renderEnzymeTrialChart(multimodalMode) {
           x: 232,
           y: claimedT4Y - 12,
           'text-anchor': 'middle',
-          fill: '#911d14',
-          'font-family': 'JetBrains Mono, monospace',
+          fill: 'var(--fail)',
+          'font-family': 'var(--font-mono)',
           'font-size': '13.5',
           'font-weight': '600',
           'data-svg-label': 'claimed-t4',
         },
-        'CLAIMED 24'
+        'Claimed 24'
       )
     );
 
@@ -190,7 +191,7 @@ export function renderEnzymeTrialChart(multimodalMode) {
         y1: sy(25.2),
         x2: 214,
         y2: sy(15.5),
-        stroke: '#b42318',
+        stroke: 'var(--fail)',
         'stroke-width': '2.3',
         'marker-end': 'url(#chart-arrow-red)',
       })

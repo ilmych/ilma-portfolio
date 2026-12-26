@@ -8,22 +8,22 @@
   <meta property="og:title" content="Ilma Cohadzic">
   <meta property="og:description" content="AI verification pipelines, live browser QC checks, and EdTech web applications.">
   <meta property="og:type" content="website">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23111210'/%3E%3Crect x='21' y='7' width='5' height='5' rx='1' fill='%23d4ff3f'/%3E%3Ctext x='13' y='23' text-anchor='middle' font-family='system-ui,sans-serif' font-size='18' font-weight='700' fill='%23f5f5f0'%3EI%3C/text%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2313221c'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-family='system-ui,sans-serif' font-size='18' font-weight='700' fill='%23a6e3b8'%3EI%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=20">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700&family=DM+Sans:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css?v=22">
   <script type="importmap">
     {
       "imports": {
-        "./src/data/site-config.js": "./src/data/site-config.js?v=20",
-        "./src/data/specimens.js": "./src/data/specimens.js?v=20",
-        "./src/engine/qc-engine.js": "./src/engine/qc-engine.js?v=20",
-        "./src/engine/hybrid-grader.js": "./src/engine/hybrid-grader.js?v=20",
-        "./src/ui/dom.js": "./src/ui/dom.js?v=20",
-        "./src/ui/visual-diagrams.js": "./src/ui/visual-diagrams.js?v=20",
-        "./src/ui/inspector.js": "./src/ui/inspector.js?v=20",
-        "./src/ui/apps-showcase.js": "./src/ui/apps-showcase.js?v=20"
+        "./src/data/site-config.js": "./src/data/site-config.js?v=22",
+        "./src/data/specimens.js": "./src/data/specimens.js?v=22",
+        "./src/engine/qc-engine.js": "./src/engine/qc-engine.js?v=22",
+        "./src/engine/hybrid-grader.js": "./src/engine/hybrid-grader.js?v=22",
+        "./src/ui/dom.js": "./src/ui/dom.js?v=22",
+        "./src/ui/visual-diagrams.js": "./src/ui/visual-diagrams.js?v=22",
+        "./src/ui/inspector.js": "./src/ui/inspector.js?v=22",
+        "./src/ui/apps-showcase.js": "./src/ui/apps-showcase.js?v=22"
       }
     }
   </script>
@@ -37,7 +37,6 @@
   <header class="site-header" id="top">
     <div class="wrap header-inner">
       <a class="site-name" href="#top" id="brand-mark">
-        <span class="brand-dot" aria-hidden="true"></span>
         <span id="brand-mark-text">Ilma Cohadzic</span>
       </a>
       <nav class="site-nav" aria-label="Primary">
@@ -58,11 +57,11 @@
             Models write fluent questions and explanations easily. Most of my work is writing checks that fail when an item is subtly wrong, before a student ever sees it.
           </p>
           <p class="hero-p">
-            I started out teaching high school, learned to code so I didn't have to wait on engineering roadmaps, and now build both the student-facing web apps and the overnight content pipelines behind them (~1,700 tasks a night across 42 courses).
+            I started out teaching high school, learned to code so I didn’t have to wait on engineering roadmaps, and now build both the student-facing web apps and the overnight content pipelines behind them (~1,700 tasks a night across 42 courses).
           </p>
           <div class="hero-actions">
-            <a class="btn-lime" href="#inspector">Try the QC checker &darr;</a>
-            <a class="btn-dark-outline" href="#apps">See the apps &darr;</a>
+            <a class="btn-primary-on-dark" href="#inspector">Try the QC checker</a>
+            <a class="btn-outline-on-dark" href="#apps">See the apps</a>
           </div>
           <nav class="hero-contacts" id="hero-contacts" aria-label="Contact links">
             <a class="hero-contact-link" href="mailto:cohadzic.ilma@gmail.com">Email</a>
@@ -74,9 +73,6 @@
         </div>
 
         <aside class="proof-ledger" aria-label="Measured pipeline results">
-          <div class="ledger-head">
-            <span class="ledger-label">Measured in production</span>
-          </div>
           <dl class="ledger-rows">
             <div class="ledger-row">
               <dt>~47%</dt>
@@ -99,7 +95,7 @@
       </div>
     </section>
 
-    <section id="inspector" class="band band-chalk">
+    <section id="inspector" class="band band-paper">
       <div class="wrap">
         <div class="section-head-grid">
           <h2 class="section-heading">QC checker</h2>
@@ -113,7 +109,7 @@
       </div>
     </section>
 
-    <section id="apps" class="band band-white">
+    <section id="apps" class="band band-well">
       <div class="wrap">
         <div class="section-head-grid">
           <h2 class="section-heading">Apps</h2>
@@ -126,7 +122,7 @@
       </div>
     </section>
 
-    <section id="notes" class="band band-chalk">
+    <section id="notes" class="band band-paper">
       <div class="wrap">
         <div class="section-head-grid">
           <h2 class="section-heading">Notes</h2>
@@ -142,20 +138,20 @@
     <section id="about" class="about-band">
       <div class="wrap about-grid">
         <div class="about-copy">
-          <h2 class="about-heading">About &amp; contact</h2>
+          <h2 class="about-heading">About and contact</h2>
           <p class="about-p">
-            I work remotely across Europe and US hours on automated grading, verification pipelines, and student-facing web apps. Prose doesn't have a compiler, so most of the real bugs are the quiet ones that look right on a skim.
+            I work remotely across Europe and US hours on automated grading, verification pipelines, and student-facing web apps. Prose doesn’t have a compiler, so most of the real bugs are the quiet ones that look right on a skim.
           </p>
-          <p class="about-meta">Static client-side page &middot; synthetic sample items</p>
+          <p class="about-meta">Static client-side page, synthetic sample items.</p>
         </div>
 
         <div class="contacts-panel">
-          <div class="contacts-grid" id="contact-actions">
-            <a class="contact-tile" href="mailto:cohadzic.ilma@gmail.com"><span class="contact-tile-top"><span class="contact-tile-label">Email</span><span class="contact-tile-arrow" aria-hidden="true">&rarr;</span></span><span class="contact-tile-detail">cohadzic.ilma@gmail.com</span></a>
-            <a class="contact-tile" href="https://www.linkedin.com/in/ilma-cohadzic-toprak-509786259/" target="_blank" rel="noopener noreferrer"><span class="contact-tile-top"><span class="contact-tile-label">LinkedIn<span class="sr-only"> (opens in new tab)</span></span><span class="contact-tile-arrow" aria-hidden="true">&#8599;</span></span><span class="contact-tile-detail">Ilma Cohadzic Toprak</span></a>
-            <a class="contact-tile" href="https://x.com/ilmAI_" target="_blank" rel="noopener noreferrer"><span class="contact-tile-top"><span class="contact-tile-label">X<span class="sr-only"> (opens in new tab)</span></span><span class="contact-tile-arrow" aria-hidden="true">&#8599;</span></span><span class="contact-tile-detail">@ilmAI_</span></a>
-            <a class="contact-tile" href="https://substack.com/@ilmacohadzictoprak" target="_blank" rel="noopener noreferrer"><span class="contact-tile-top"><span class="contact-tile-label">Substack<span class="sr-only"> (opens in new tab)</span></span><span class="contact-tile-arrow" aria-hidden="true">&#8599;</span></span><span class="contact-tile-detail">The Verification Layer</span></a>
-            <a class="contact-tile" href="https://github.com/ilmych" target="_blank" rel="noopener noreferrer"><span class="contact-tile-top"><span class="contact-tile-label">GitHub<span class="sr-only"> (opens in new tab)</span></span><span class="contact-tile-arrow" aria-hidden="true">&#8599;</span></span><span class="contact-tile-detail">@ilmych</span></a>
+          <div class="contacts-list" id="contact-actions">
+            <a class="contact-row" href="mailto:cohadzic.ilma@gmail.com"><span class="contact-row-label">Email</span><span class="contact-row-detail">cohadzic.ilma@gmail.com</span></a>
+            <a class="contact-row" href="https://www.linkedin.com/in/ilma-cohadzic-toprak-509786259/" target="_blank" rel="noopener noreferrer"><span class="contact-row-label">LinkedIn<span class="sr-only"> (opens in new tab)</span></span><span class="contact-row-detail">Ilma Cohadzic Toprak</span></a>
+            <a class="contact-row" href="https://x.com/ilmAI_" target="_blank" rel="noopener noreferrer"><span class="contact-row-label">X<span class="sr-only"> (opens in new tab)</span></span><span class="contact-row-detail">@ilmAI_</span></a>
+            <a class="contact-row" href="https://substack.com/@ilmacohadzictoprak" target="_blank" rel="noopener noreferrer"><span class="contact-row-label">Substack<span class="sr-only"> (opens in new tab)</span></span><span class="contact-row-detail">The Verification Layer</span></a>
+            <a class="contact-row" href="https://github.com/ilmych" target="_blank" rel="noopener noreferrer"><span class="contact-row-label">GitHub<span class="sr-only"> (opens in new tab)</span></span><span class="contact-row-detail">@ilmych</span></a>
           </div>
           <p class="copy-status" id="copy-status" role="status" aria-live="polite"></p>
         </div>
@@ -165,11 +161,11 @@
 
   <footer class="site-footer">
     <div class="wrap footer-inner">
-      <span id="footer-left">Ilma Cohadzic &middot; 2026</span>
-      <a class="footer-top" href="#top">Back to top &uarr;</a>
+      <span id="footer-left">Ilma Cohadzic, 2026</span>
+      <a class="footer-top" href="#top">Back to top</a>
     </div>
   </footer>
 
-  <script type="module" src="./src/main.js?v=20"></script>
+  <script type="module" src="./src/main.js?v=22"></script>
 </body>
 </html>

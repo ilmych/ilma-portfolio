@@ -580,6 +580,20 @@ test('Voice, zero em-dash, safe-DOM, honest EdTech scope, and local confidential
   for (const field of ['email', 'linkedinUrl', 'xUrl', 'substackUrl', 'githubUrl']) {
     assert.ok(SITE_CONFIG[field], `SITE_CONFIG.${field} must be populated`);
   }
+  // Pin static no-JS HTML contact fallback links to SITE_CONFIG so both never drift
+  const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  for (const expectedHref of [
+    `mailto:${SITE_CONFIG.email}`,
+    SITE_CONFIG.linkedinUrl,
+    SITE_CONFIG.xUrl,
+    SITE_CONFIG.substackUrl,
+    SITE_CONFIG.githubUrl,
+  ]) {
+    assert.ok(
+      indexHtml.includes(`href="${expectedHref}"`),
+      `index.html no-JS contact fallback missing ${expectedHref}`
+    );
+  }
   const publicFiles = [
     path.join(ROOT, 'index.html'),
     path.join(ROOT, 'styles.css'),

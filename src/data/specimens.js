@@ -12,7 +12,7 @@ export const SPECIMENS = [
     headline: 'Two items quote the exact same passage sentence and key opposite answers.',
     whyItMatters:
       'Both questions pass every single-item check on their own. Put them in the same lesson and students hit a direct contradiction two questions apart.',
-    layerCaught: 'Layer 0 · DET-07 cross-item lint',
+    layerCaught: 'Layer 0, DET-07 cross-item lint',
     sourceTitle: 'Passage excerpt (synthetic)',
     sourceExcerpt:
       'During the 1848 legislative hearings on enlarging the western canal locks, state treasurers opposed issuing new debt. Ultimately, "the canal commission required local freight boards to fund lock expansion through tonnage tolls, not state bond levies," shifting construction costs directly onto commercial shipping.',
@@ -84,12 +84,12 @@ export const SPECIMENS = [
     headline: 'A biology item clears text-only QC while the rendered chart goes the opposite way.',
     whyItMatters:
       'Generators routinely write clean rationales that misread plotted bars or flip the peak trial. Any text-only judge checks internal agreement and ships a broken visual item.',
-    layerCaught: 'Layer 3 · Vision verifier',
+    layerCaught: 'Layer 3, Vision verifier',
     hasModeToggle: true,
     assessmentCard: {
       id: 'SCI-BIO-07',
       stem: 'Based on Figure 1, how did enzyme catalysis rate change across temperature Trials 1 through 4?',
-      keyedAnswer: 'A · Rate increased steadily across all four trials, rising from 14 μmol/min in Trial 1 to a peak of 24 μmol/min in Trial 4.',
+      keyedAnswer: 'A: Rate increased steadily across all four trials, rising from 14 μmol/min in Trial 1 to a peak of 24 μmol/min in Trial 4.',
       claimedFields: [
         { key: 'trial_1_rate', value: '14 μmol/min' },
         { key: 'trial_4_rate', value: '24 μmol/min' },
@@ -101,7 +101,7 @@ export const SPECIMENS = [
     },
     textOnlyVerdict: {
       status: 'pass',
-      badge: 'FALSE PASS · IMAGE UNSEEN',
+      badge: 'False pass (image unseen)',
       summary:
         'Scripted replay of a text-only judge: the rendered SVG never entered the payload. Because the stem, keyed answer, and rationale agree with each other, the judge returned PASS.',
       findings: [
@@ -112,7 +112,7 @@ export const SPECIMENS = [
     },
     multimodalVerdict: {
       status: 'fail',
-      badge: 'FAIL · 2 VISUAL DEFECTS',
+      badge: 'Fail (2 visual defects)',
       summary:
         'Scripted replay of a multimodal judge reading the rendered SVG alongside the item: two factual contradictions block release.',
       findings: [
@@ -131,8 +131,8 @@ export const SPECIMENS = [
     headline: 'Every Layer 0 check passes, then two of three blind solvers pick D over keyed B.',
     whyItMatters:
       'Show a judge the answer key first and it will rationalize a bad key. Strip the key and have three model families solve the item blind to catch two-right-answers bugs.',
-    layerCaught: 'Layer 1 · Cross-family blind solve',
-    verdictLabel: 'FAIL · RIVAL KEY',
+    layerCaught: 'Layer 1, Cross-family blind solve',
+    verdictLabel: 'Fail (rival key)',
     sourceTitle: 'Passage excerpt (synthetic)',
     sourceExcerpt:
       'Long-term surveys along the northern reef trace kelp forest recovery to two coupled mechanisms. Reintroduced sea otters sharply reduced dense purple-urchin barrens that had grazed down juvenile holdfasts, while seasonal cold-water upwelling currents delivered dissolved nitrates that accelerated kelp spore recruitment across cleared rock.',
@@ -205,7 +205,7 @@ export const SPECIMENS = [
     runMode: 'Live in browser',
     whyItMatters:
       'Every check runs live in your browser on each edit: option-length cueing (U3/U4), ungrounded quotes, leaked placeholders, missing figures, key-vs-rationale drift, and canned feedback at $0.',
-    layerCaught: 'Layer 0 · DET-01 to DET-09',
+    layerCaught: 'Layer 0, DET-01 to DET-09',
     editable: true,
     item: {
       id: 'SCI-ENV-12',
@@ -258,8 +258,8 @@ export const SPECIMENS = [
     headline: 'All four biology items pass single-item QC live while the bank collapses onto one template.',
     whyItMatters:
       'Single-item checks cannot see the bank around the item. Swap one organelle noun inside the same stem skeleton and every question passes while the lesson turns repetitive.',
-    layerCaught: 'Layer 3 · Pool diversity check',
-    verdictLabel: 'FAIL · MONOCULTURE',
+    layerCaught: 'Layer 3, Pool diversity check',
+    verdictLabel: 'Fail (monoculture)',
     poolItems: [
       {
         id: 'BIO-101',
@@ -438,10 +438,10 @@ export const SANDBOX_TEMPLATES = {
 export const APPLICATIONS_BUILT = [
   {
     id: 'app-timed-exam',
-    stack: 'Production · Node 22 · SQLite · Modular ESM · Docker',
+    stack: 'Production, Node 22, SQLite, Modular ESM, Docker',
     title: 'Timed exam & remediation runtime',
     appshot: {
-      src: './assets/appshot-timed-exam.png?v=20',
+      src: './assets/appshot-timed-exam.png?v=22',
       alt: 'Interface preview of the timed exam runtime showing a split reading passage and multiple-choice workspace, server timer, eliminated distractor, and bottom question navigation strip',
       caption: 'Interface preview (real app styles, synthetic sample text). Split stimulus/question workspace, server-clock header, choice eliminator, and question rail.',
     },
@@ -455,10 +455,10 @@ export const APPLICATIONS_BUILT = [
   },
   {
     id: 'app-hybrid-runtime',
-    stack: 'Production · Node 22 · Built-in node:sqlite · Zero npm deps',
+    stack: 'Production, Node 22, built-in node:sqlite, zero npm deps',
     title: 'Zero-dependency language & hybrid grading runtime',
     appshot: {
-      src: './assets/appshot-hybrid-language.png?v=20',
+      src: './assets/appshot-hybrid-language.png?v=22',
       alt: 'Interface preview of the language craft web app showing a warm vellum workspace, highlighted comma-splice clause, revision editor, and Look back reference drawer',
       caption: 'Interface preview (real app styles, synthetic sample text). Warm vellum editor, highlighted target clause, and collapsible reference drawer.',
     },
@@ -472,10 +472,10 @@ export const APPLICATIONS_BUILT = [
   },
   {
     id: 'app-dual-graph',
-    stack: 'Prototype · Python · Dual-graph engine · Golden-vector tests',
+    stack: 'Prototype, Python, dual-graph engine, golden-vector tests',
     title: 'Dual-graph adaptive reading prototype',
     appshot: {
-      src: './assets/appshot-dual-graph.png?v=20',
+      src: './assets/appshot-dual-graph.png?v=22',
       alt: 'Interface preview of the adaptive reading prototype showing a completed Lesson 2 card, a sequential module pathway with 2 of 5 read, a spaced look-back review pill, and a lime Lesson 3 Up next card with a Read button',
       caption: 'Interface preview (real app styles, synthetic sample text). Completed lesson card, 2/5 module path, spaced look-back, Read button.',
     },

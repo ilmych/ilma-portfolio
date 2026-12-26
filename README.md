@@ -12,7 +12,7 @@ Open `http://127.0.0.1:5055` (`serve.py` sends `Cache-Control: no-store`).
 
 ## Configure Public Links
 
-Edit `src/data/site-config.js` to set optional contact links (`email`, `githubUrl`, `linkedinUrl`, `xUrl`, `substackUrl`).
+Edit `src/data/site-config.js` and the matching static no-JS fallback links in `index.html` to update contact links (`email`, `githubUrl`, `linkedinUrl`, `xUrl`, `substackUrl`). `tests/qc-engine.test.js` pins both in sync.
 
 ## Tests
 

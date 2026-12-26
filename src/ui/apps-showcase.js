@@ -3,9 +3,13 @@ import { HYBRID_GRADER_PROMPT, gradeHybridResponse } from '../engine/hybrid-grad
 import { clear, el } from './dom.js';
 
 function buildHybridGraderWidget() {
-  const verdictPillEl = el('span', { className: 'status-pill', dataset: { testid: 'hybrid-verdict-stamp' } }, '');
+  const verdictPillEl = el(
+    'span',
+    { className: 'status-pill', role: 'status', 'aria-live': 'polite', dataset: { testid: 'hybrid-verdict-stamp' } },
+    ''
+  );
   const metricsEl = el('div', { className: 'diag-metrics' });
-  const diagBar = el('div', { className: 'diag-bar', role: 'status', 'aria-live': 'polite' }, verdictPillEl, metricsEl);
+  const diagBar = el('div', { className: 'diag-bar' }, verdictPillEl, metricsEl);
   const detailMount = el('div', { className: 'field-grid' });
   const rightMount = el(
     'div',
@@ -26,6 +30,8 @@ function buildHybridGraderWidget() {
     value: HYBRID_GRADER_PROMPT.presets[0].text,
   });
 
+  let lastBadgeKey = null;
+
   function renderResult(text) {
     const res = gradeHybridResponse(text);
     const pillCls =
@@ -35,8 +41,12 @@ function buildHybridGraderWidget() {
           ? 'pill-fail'
           : 'pill-warn';
 
-    verdictPillEl.className = `status-pill ${pillCls}`;
-    verdictPillEl.textContent = res.badge;
+    const badgeKey = `${res.verdict}:${res.ruleId}:${res.badge}`;
+    if (badgeKey !== lastBadgeKey) {
+      verdictPillEl.className = `status-pill ${pillCls}`;
+      verdictPillEl.textContent = res.badge;
+      lastBadgeKey = badgeKey;
+    }
     clear(metricsEl);
     metricsEl.appendChild(el('span', {}, `${res.elapsedMs} ms`));
     metricsEl.appendChild(el('span', {}, `${res.llmTokens} LLM tokens`));
@@ -50,7 +60,7 @@ function buildHybridGraderWidget() {
         el(
           'div',
           { className: 'check-row-head' },
-          el('span', { className: 'check-id' }, res.ruleId),
+          el('code', { className: 'check-id' }, res.ruleId),
           el('span', { className: 'check-name' }, res.headline)
         ),
         el('p', { className: 'check-detail' }, res.detail)
@@ -92,7 +102,7 @@ function buildHybridGraderWidget() {
     el(
       'div',
       { className: 'toolbar' },
-      el('span', { className: 'mono-label' }, `Try the hybrid grader · ${HYBRID_GRADER_PROMPT.taskLabel}`)
+      el('span', { className: 'mono-label' }, `Try the hybrid grader (${HYBRID_GRADER_PROMPT.taskLabel.toLowerCase()})`)
     ),
     el('div', { className: 'hybrid-source' }, HYBRID_GRADER_PROMPT.sourceSentence),
     el('p', { className: 'check-detail', style: 'margin:0' }, HYBRID_GRADER_PROMPT.instruction),
@@ -114,11 +124,24 @@ export function mountAppsShowcase(root) {
   clear(root);
 
   APPLICATIONS_BUILT.forEach((app, idx) => {
-    const num = String(idx + 1).padStart(2, '0');
+    const layoutCls = idx === 0 ? 'app-entry-wide' : idx === 1 ? 'app-entry-split' : 'app-entry-reverse';
     const pointsList = el(
       'ul',
       { className: 'app-points' },
       app.points.map((pt) => el('li', {}, pt))
+    );
+
+    const copyBlock = el(
+      'div',
+      { className: 'app-copy' },
+      el(
+        'div',
+        { className: 'app-head-row' },
+        el('h3', { className: 'app-title' }, app.title),
+        el('span', { className: 'app-stack' }, app.stack)
+      ),
+      el('p', { className: 'app-summary' }, app.summary),
+      pointsList
     );
 
     const appshotFigure = app.appshot
@@ -155,34 +178,22 @@ export function mountAppsShowcase(root) {
                 target: '_blank',
                 rel: 'noopener noreferrer',
               },
-              'Open full size ↗',
+              'Full-size preview',
               el('span', { className: 'sr-only' }, ' (opens in new tab)')
             )
           )
         )
       : null;
 
+    const mainBody =
+      idx === 0
+        ? [copyBlock, appshotFigure]
+        : [el('div', { className: 'app-split' }, copyBlock, appshotFigure)];
+
     const entry = el(
       'article',
-      { className: 'app-entry', id: app.id },
-      el(
-        'div',
-        { className: 'app-copy-grid' },
-        el('div', { className: 'app-index-col' }, el('span', { className: 'app-index-num' }, num)),
-        el(
-          'div',
-          { className: 'app-copy' },
-          el(
-            'div',
-            { className: 'app-head-row' },
-            el('h3', { className: 'app-title' }, app.title),
-            el('span', { className: 'app-stack' }, app.stack)
-          ),
-          el('p', { className: 'app-summary' }, app.summary),
-          pointsList
-        )
-      ),
-      appshotFigure,
+      { className: `app-entry ${layoutCls}`, id: app.id },
+      ...mainBody,
       app.hasLiveHybridGrader ? buildHybridGraderWidget() : null
     );
 

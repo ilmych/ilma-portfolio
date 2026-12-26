@@ -9,19 +9,32 @@ function deepClone(obj) {
   return JSON.parse(JSON.stringify(obj));
 }
 
+function capFirst(word) {
+  const s = String(word || '');
+  return s ? s[0].toUpperCase() + s.slice(1).toLowerCase() : '';
+}
+
+function autoSizeTextarea(ta) {
+  if (!ta || (typeof CSS !== 'undefined' && CSS.supports?.('field-sizing', 'content'))) return;
+  ta.style.height = 'auto';
+  if (ta.scrollHeight > 0) {
+    ta.style.height = `${ta.scrollHeight + 4}px`;
+  }
+}
+
 function verdictPill(audit) {
   if (audit.verdict === 'pass') {
     return {
       cls: 'pill-pass',
       text:
         audit.skippedCount > 0
-          ? `PASS · ${audit.passedCount}/${audit.evaluatedCount} EVALUATED`
-          : `PASS · ${audit.passedCount}/${audit.totalChecks} CHECKS`,
+          ? `Pass (${audit.passedCount}/${audit.evaluatedCount} evaluated)`
+          : `Pass (${audit.passedCount}/${audit.totalChecks} checks)`,
     };
   }
   return {
     cls: 'pill-fail',
-    text: `FAIL · ${audit.failedCount} DEFECT${audit.failedCount === 1 ? '' : 'S'}`,
+    text: `Fail (${audit.failedCount} defect${audit.failedCount === 1 ? '' : 's'})`,
   };
 }
 
@@ -41,9 +54,9 @@ function renderOptionsList(item, { rivalKey = null, keyLabel = null } = {}) {
         el('span', { className: 'option-letter' }, k),
         el('span', { className: 'option-text' }, text),
         isKey
-          ? el('span', { className: 'option-tag tag-key' }, keyLabel || `KEY ${k}`)
+          ? el('span', { className: 'option-tag tag-key' }, keyLabel || `Key ${k}`)
           : isRival
-            ? el('span', { className: 'option-tag tag-rival' }, 'RIVAL · 2/3')
+            ? el('span', { className: 'option-tag tag-rival' }, 'Rival pick (2/3)')
             : null
       )
     );
@@ -86,10 +99,10 @@ function renderCheckList(audit, { compact = false } = {}) {
           : 'pill-pass';
     const pillText =
       check.status === 'fail'
-        ? `${check.severity} · FAIL`
+        ? `${capFirst(check.severity)} fail`
         : check.status === 'skip'
-          ? 'SKIPPED'
-          : 'PASS';
+          ? 'Skipped'
+          : 'Pass';
 
     list.appendChild(
       el(
@@ -101,7 +114,7 @@ function renderCheckList(audit, { compact = false } = {}) {
         el(
           'div',
           { className: 'check-row-head' },
-          el('span', { className: 'check-id' }, check.id),
+          el('code', { className: 'check-id' }, check.id),
           el('span', { className: 'check-name' }, check.name),
           el('span', { className: `status-pill ${pillCls}` }, pillText)
         ),
@@ -138,7 +151,7 @@ function renderPipelineStages(stages) {
           { className: 'check-row-head' },
           el('span', { className: 'check-id' }, st.layer),
           el('span', { className: 'check-name' }, st.name),
-          el('span', { className: `status-pill ${pillCls}` }, st.status.toUpperCase())
+          el('span', { className: `status-pill ${pillCls}` }, capFirst(st.status))
         ),
         el('p', { className: 'check-detail' }, st.note)
       )
@@ -158,15 +171,13 @@ function renderCaseHeader(specimen, { headlineNode = null, pillNode = null } = {
         'div',
         { className: 'case-meta' },
         el('span', {}, specimen.subject),
-        el('span', {}, '·'),
         el('span', {}, specimen.runMode),
-        specimen.layerCaught ? el('span', {}, '·') : null,
         specimen.layerCaught ? el('span', {}, specimen.layerCaught) : null
       ),
       headlineNode || el('h3', { className: 'case-headline' }, specimen.headline),
       el('p', { className: 'case-why' }, specimen.whyItMatters)
     ),
-    pillNode || el('span', { className: 'status-pill pill-fail' }, specimen.verdictLabel || 'FAIL')
+    pillNode || el('span', { className: 'status-pill pill-fail' }, specimen.verdictLabel || 'Fail')
   );
 }
 
@@ -282,16 +293,16 @@ export function mountInspector(tabsRoot, stageRoot) {
         el(
           'div',
           { className: 'item-card-head' },
-          el('span', { className: 'mono-label' }, `ITEM A · ${specimen.item.id}`),
+          el('span', { className: 'mono-label' }, `Item A, ${specimen.item.id}`),
           el(
             'div',
             { className: 'item-badges' },
             el(
               'span',
               { className: `status-pill ${primaryAlone.verdict === 'pass' ? 'pill-pass' : 'pill-fail'}` },
-              `SOLO ${primaryAlone.passedCount}/${primaryAlone.evaluatedCount}`
+              `Solo ${primaryAlone.passedCount}/${primaryAlone.evaluatedCount}`
             ),
-            el('span', { className: 'status-pill pill-pass' }, `KEY ${specimen.item.correctKey}`)
+            el('span', { className: 'status-pill pill-pass' }, `Key ${specimen.item.correctKey}`)
           )
         ),
         el('p', { className: 'item-stem' }, specimen.item.stem),
@@ -304,16 +315,16 @@ export function mountInspector(tabsRoot, stageRoot) {
         el(
           'div',
           { className: 'item-card-head' },
-          el('span', { className: 'mono-label', style: 'color: var(--fail)' }, `SIBLING B · ${sib.id}`),
+          el('span', { className: 'mono-label', style: 'color: var(--fail)' }, `Sibling B, ${sib.id}`),
           el(
             'div',
             { className: 'item-badges' },
             el(
               'span',
               { className: `status-pill ${siblingAlone.verdict === 'pass' ? 'pill-pass' : 'pill-fail'}` },
-              `SOLO ${siblingAlone.passedCount}/${siblingAlone.evaluatedCount}`
+              `Solo ${siblingAlone.passedCount}/${siblingAlone.evaluatedCount}`
             ),
-            el('span', { className: 'status-pill pill-fail' }, `KEY ${sib.correctKey}`)
+            el('span', { className: 'status-pill pill-fail' }, `Key ${sib.correctKey}`)
           )
         ),
         el('p', { className: 'item-stem' }, sib.stem),
@@ -334,7 +345,7 @@ export function mountInspector(tabsRoot, stageRoot) {
     return el(
       'div',
       {},
-      renderCaseHeader(specimen, { pillNode: el('span', { className: `status-pill ${pill.cls}` }, 'FAIL · DET-07 CONFLICT') }),
+      renderCaseHeader(specimen, { pillNode: el('span', { className: `status-pill ${pill.cls}` }, 'Fail (DET-07 conflict)') }),
       el('div', { className: 'case-body' }, left, right)
     );
   }
@@ -437,14 +448,12 @@ export function mountInspector(tabsRoot, stageRoot) {
           el(
             'span',
             { className: 'mono-label', dataset: { testid: 'chart-caption' } },
-            'ENZYME CATALYSIS RATE (',
-            el('span', { className: 'unit-keep' }, 'μmol/min'),
-            ') · FIG-SCI-07.SVG'
+            'Enzyme catalysis rate (μmol/min), FIG-SCI-07.svg'
           ),
           el(
             'span',
             { className: `status-pill ${mm ? 'pill-fail' : 'pill-warn'}`, dataset: { testid: 'chart-mode-badge' } },
-            mm ? 'VISION: 2 DEFECTS' : 'TEXT ONLY: IMAGE UNSEEN'
+            mm ? 'Vision: 2 defects' : 'Text only: image unseen'
           )
         )
       );
@@ -463,8 +472,8 @@ export function mountInspector(tabsRoot, stageRoot) {
           'div',
           { className: `figure-foot-banner ${mm ? 'is-fail-banner' : ''}` },
           mm
-            ? 'DEFECTS: T4 DRAWN 11 (NOT 24) · T2->T4 TREND DECLINES'
-            : 'Rendered bars: T1 14 · T2 22 (peak) · T3 16 · T4 11 (μmol/min)'
+            ? 'Defects: T4 drawn 11 (not 24), T2->T4 trend declines'
+            : 'Rendered bars: T1 14, T2 22 (peak), T3 16, T4 11 (μmol/min)'
         )
       );
 
@@ -481,7 +490,7 @@ export function mountInspector(tabsRoot, stageRoot) {
               'div',
               { className: 'check-row-head' },
               el('span', { className: 'check-name' }, f.label),
-              el('span', { className: `status-pill ${rowPill}` }, f.status.toUpperCase())
+              el('span', { className: `status-pill ${rowPill}` }, capFirst(f.status))
             ),
             el('p', { className: 'check-detail' }, f.detail)
           )
@@ -489,7 +498,7 @@ export function mountInspector(tabsRoot, stageRoot) {
       }
 
       rightMount.appendChild(
-        el('span', { className: 'mono-label' }, mm ? 'Scripted replay · Multimodal verifier' : 'Scripted replay · Text-only judge')
+        el('span', { className: 'mono-label' }, mm ? 'Scripted replay, multimodal verifier' : 'Scripted replay, text-only judge')
       );
       rightMount.appendChild(
         el(
@@ -529,8 +538,8 @@ export function mountInspector(tabsRoot, stageRoot) {
         el(
           'div',
           { className: 'item-card-head' },
-          el('span', { className: 'mono-label' }, `CANDIDATE ITEM · ${card.id}`),
-          el('span', { className: 'status-pill pill-warn' }, 'KEYED A')
+          el('span', { className: 'mono-label' }, `Candidate item, ${card.id}`),
+          el('span', { className: 'status-pill pill-warn' }, 'Keyed A')
         ),
         el('p', { className: 'item-stem' }, card.stem),
         el('p', { className: 'check-detail', style: 'margin:0 0 0.65rem' }, card.keyedAnswer),
@@ -576,11 +585,11 @@ export function mountInspector(tabsRoot, stageRoot) {
         el(
           'div',
           { className: 'item-card-head' },
-          el('span', { className: 'mono-label' }, `READING ITEM · ${specimen.item.id}`),
-          el('span', { className: 'status-pill pill-fail' }, `KEYED ${specimen.item.correctKey}`)
+          el('span', { className: 'mono-label' }, `Reading item, ${specimen.item.id}`),
+          el('span', { className: 'status-pill pill-fail' }, `Keyed ${specimen.item.correctKey}`)
         ),
         el('p', { className: 'item-stem' }, specimen.item.stem),
-        renderOptionsList(specimen.item, { rivalKey: 'D', keyLabel: `KEYED ${specimen.item.correctKey}` }),
+        renderOptionsList(specimen.item, { rivalKey: 'D', keyLabel: `Keyed ${specimen.item.correctKey}` }),
         el('p', { className: 'item-rationale' }, `Authored rationale: ${specimen.item.rationale}`)
       ),
       el(
@@ -612,7 +621,7 @@ export function mountInspector(tabsRoot, stageRoot) {
             'div',
             { className: 'kv-cell' },
             el('span', { className: 'mono-meta' }, 'Observed split'),
-            el('strong', { className: 'mono-val', style: 'color:var(--fail)' }, '1/3 B · 2/3 D')
+            el('strong', { className: 'mono-val', style: 'color:var(--fail)' }, '1/3 B vs. 2/3 D')
           )
         )
       )
@@ -631,7 +640,7 @@ export function mountInspector(tabsRoot, stageRoot) {
             el(
               'span',
               { className: `status-pill ${s.matchesKey ? 'pill-pass' : 'pill-fail'}` },
-              `PICKED ${s.pick}`
+              `Picked ${s.pick}`
             )
           ),
           el('p', {}, s.reasoning)
@@ -650,12 +659,12 @@ export function mountInspector(tabsRoot, stageRoot) {
           'span',
           { className: `status-pill ${detAudit.verdict === 'pass' ? 'pill-pass' : 'pill-fail'}` },
           detAudit.verdict === 'pass'
-            ? `LAYER 0 PASS · ${detAudit.passedCount}/${detAudit.evaluatedCount} EVALUATED`
-            : `LAYER 0 FAIL · ${detAudit.failedCount} DEFECTS`
+            ? `Layer 0 pass (${detAudit.passedCount}/${detAudit.evaluatedCount} evaluated)`
+            : `Layer 0 fail (${detAudit.failedCount} defects)`
         ),
-        el('span', { className: 'mono-meta' }, `${detAudit.elapsedMs} ms · $0.00`)
+        el('span', { className: 'mono-meta' }, `${detAudit.elapsedMs} ms, $0.00`)
       ),
-      el('span', { className: 'mono-label', style: 'margin-top:0.25rem' }, 'Layer 1 · Scripted 3-family blind solve'),
+      el('span', { className: 'mono-label', style: 'margin-top:0.25rem' }, 'Layer 1, scripted 3-family blind solve'),
       solversList,
       el('span', { className: 'mono-label', style: 'margin-top:0.25rem' }, 'Gate verdict'),
       renderPipelineStages(specimen.pipelineStages)
@@ -724,7 +733,7 @@ export function mountInspector(tabsRoot, stageRoot) {
       el(
         'div',
         { className: 'toolbar' },
-        el('span', { className: 'mono-label' }, `Draft item · ${state.editableDraft.id}`),
+        el('span', { className: 'mono-label' }, `Draft item, ${state.editableDraft.id}`),
         el(
           'div',
           { className: 'toolbar-actions' },
@@ -932,7 +941,7 @@ export function mountInspector(tabsRoot, stageRoot) {
               el(
                 'span',
                 { className: `status-pill ${audit.verdict === 'pass' ? 'pill-pass' : 'pill-fail'}` },
-                `${audit.verdict.toUpperCase()} (${audit.passedCount}/${audit.evaluatedCount})`
+                `${capFirst(audit.verdict)} (${audit.passedCount}/${audit.evaluatedCount})`
               )
             ),
             el('p', {}, item.stem)
@@ -969,7 +978,7 @@ export function mountInspector(tabsRoot, stageRoot) {
         el(
           'span',
           { className: `status-pill ${pool.verdict === 'fail' ? 'pill-fail' : 'pill-pass'}` },
-          pool.verdict === 'fail' ? 'FAIL · MONOCULTURE' : 'PASS · DIVERSE POOL'
+          pool.verdict === 'fail' ? 'Fail (monoculture)' : 'Pass (diverse pool)'
         ),
         el(
           'div',
@@ -1078,9 +1087,7 @@ export function mountInspector(tabsRoot, stageRoot) {
           'div',
           { className: 'case-meta' },
           el('span', {}, 'Sandbox'),
-          el('span', {}, '·'),
           el('span', {}, 'DET-01 to DET-09'),
-          el('span', {}, '·'),
           el('span', {}, 'Local browser JS')
         ),
         el('h3', { className: 'case-headline' }, 'Paste or edit any multiple-choice item.'),
@@ -1263,7 +1270,7 @@ export function mountInspector(tabsRoot, stageRoot) {
         el(
           'div',
           { className: 'conflict-box' },
-          el('span', { className: 'mono-label', style: 'color: var(--fail)' }, `Attached sibling item · ${sib.id}`),
+          el('span', { className: 'mono-label', style: 'color: var(--fail)' }, `Attached sibling item, ${sib.id}`),
           el('p', { className: 'check-detail' }, `Sibling stem: ${sib.stem}`),
           el(
             'p',
@@ -1287,20 +1294,24 @@ export function mountInspector(tabsRoot, stageRoot) {
     clear(stageRoot);
     if (state.activeTab === 'sandbox') {
       stageRoot.appendChild(renderSandbox());
-      return;
+    } else {
+      const specimen = SPECIMENS.find((s) => s.id === state.activeTab) || SPECIMENS[0];
+      if (specimen.id === 'case-01-contradiction') {
+        stageRoot.appendChild(renderCase01(specimen));
+      } else if (specimen.id === 'case-02-multimodal') {
+        stageRoot.appendChild(renderCase02(specimen));
+      } else if (specimen.id === 'case-03-blindsolve') {
+        stageRoot.appendChild(renderCase03(specimen));
+      } else if (specimen.id === 'case-04-editable') {
+        stageRoot.appendChild(renderEditableWorkbench(specimen));
+      } else if (specimen.id === 'case-05-monoculture') {
+        stageRoot.appendChild(renderCase05(specimen));
+      }
     }
-    const specimen = SPECIMENS.find((s) => s.id === state.activeTab) || SPECIMENS[0];
-    if (specimen.id === 'case-01-contradiction') {
-      stageRoot.appendChild(renderCase01(specimen));
-    } else if (specimen.id === 'case-02-multimodal') {
-      stageRoot.appendChild(renderCase02(specimen));
-    } else if (specimen.id === 'case-03-blindsolve') {
-      stageRoot.appendChild(renderCase03(specimen));
-    } else if (specimen.id === 'case-04-editable') {
-      stageRoot.appendChild(renderEditableWorkbench(specimen));
-    } else if (specimen.id === 'case-05-monoculture') {
-      stageRoot.appendChild(renderCase05(specimen));
-    }
+    stageRoot.querySelectorAll('textarea').forEach((ta) => {
+      autoSizeTextarea(ta);
+      ta.addEventListener('input', () => autoSizeTextarea(ta));
+    });
   }
 
   renderStage();
