@@ -7,7 +7,7 @@ export const SITE_CONFIG = {
   employer: 'Trilogy',
   location: 'Remote (Europe / US hours)',
   email: 'cohadzic.ilma@gmail.com',
-  resumeUrl: './assets/Ilma-Cohadzic-Resume.pdf?v=49',
+  resumeUrl: './assets/Ilma-Cohadzic-Resume.pdf?v=50',
   linkedinUrl: 'https://www.linkedin.com/in/ilma-cohadzic-toprak-509786259/',
   xUrl: 'https://x.com/ilmAI_',
   xHandle: '@ilmAI_',
