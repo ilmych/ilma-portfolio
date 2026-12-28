@@ -33,14 +33,23 @@ function verdictPill(audit) {
       cls: 'pill-pass',
       text:
         audit.skippedCount > 0
-          ? `Pass (${audit.passedCount} passed, ${audit.skippedCount} skipped)`
-          : `Pass (${audit.passedCount}/${audit.totalChecks} checks)`,
+          ? `Structural pass (${audit.passedCount} passed, ${audit.skippedCount} skipped of ${audit.totalChecks})`
+          : `Structural pass (${audit.passedCount}/${audit.totalChecks} checks)`,
     };
   }
   return {
     cls: 'pill-fail',
-    text: `Fail (${audit.failedCount} check${audit.failedCount === 1 ? '' : 's'} failed)`,
+    text: `Fail (${audit.failedCount} of ${audit.totalChecks} checks failed)`,
   };
+}
+
+function sanitizeItemForExport(item) {
+  const copy = deepClone(item);
+  const key = String(copy?.correctKey || '').trim().toUpperCase();
+  if (copy?.feedback && typeof copy.feedback === 'object' && VALID_KEYS.has(key)) {
+    delete copy.feedback[key];
+  }
+  return copy;
 }
 
 function stagePill(status) {
@@ -226,7 +235,7 @@ function renderCheckList(audit, { collapsePassing = false, showBar = true } = {}
         'div',
         { className: 'diag-bar' },
         el('span', { className: `status-pill ${pill.cls}`, dataset: { testid: 'live-verdict-stamp' } }, pill.text),
-        el('span', { className: 'mono-meta' }, 'Runs locally in this tab')
+        el('span', { className: 'mono-meta' }, 'Structural & quote checks only; semantic truth needs model review')
       )
     );
   }
@@ -685,7 +694,7 @@ export function mountInspector(tabsRoot, stageRoot) {
         name: 'Each item checked alone (live)',
         status: bothPassAlone ? 'pass' : 'fail',
         note: bothPassAlone
-          ? `${specimen.item.id} passes ${primaryAlone.passedCount}/${primaryAlone.evaluatedCount} and ${sib.id} passes ${siblingAlone.passedCount}/${siblingAlone.evaluatedCount} evaluated checks in isolation.`
+          ? `${specimen.item.id} passes ${primaryAlone.passedCount} passed, ${primaryAlone.skippedCount} skipped (of ${primaryAlone.totalChecks}) and ${sib.id} passes ${siblingAlone.passedCount} passed, ${siblingAlone.skippedCount} skipped (of ${siblingAlone.totalChecks}) in isolation.`
           : 'One or more items failed single-item checks.',
       },
       ...specimen.pipelineStages,
@@ -713,7 +722,7 @@ export function mountInspector(tabsRoot, stageRoot) {
             el('span', { className: 'status-pill pill-neutral' }, `Published key ${specimen.item.correctKey}`)
           ),
           el('p', { className: 'key-compare-answer' }, specimen.item.options[specimen.item.correctKey]),
-          el('span', { className: 'mono-meta' }, `Solo ${primaryAlone.passedCount}/${primaryAlone.evaluatedCount} passed`)
+          el('span', { className: 'mono-meta' }, `Solo: ${primaryAlone.passedCount} passed, ${primaryAlone.skippedCount} skipped of ${primaryAlone.totalChecks}`)
         ),
         el(
           'div',
@@ -725,7 +734,7 @@ export function mountInspector(tabsRoot, stageRoot) {
             el('span', { className: 'status-pill pill-neutral' }, `Draft key ${sib.correctKey}`)
           ),
           el('p', { className: 'key-compare-answer' }, sib.options[sib.correctKey]),
-          el('span', { className: 'mono-meta' }, `Solo ${siblingAlone.passedCount}/${siblingAlone.evaluatedCount} passed`)
+          el('span', { className: 'mono-meta' }, `Solo: ${siblingAlone.passedCount} passed, ${siblingAlone.skippedCount} skipped of ${siblingAlone.totalChecks}`)
         )
       ),
       el(
@@ -833,8 +842,8 @@ export function mountInspector(tabsRoot, stageRoot) {
           'span',
           { className: `status-pill ${detAudit.verdict === 'pass' ? 'pill-pass' : 'pill-fail'}` },
           detAudit.verdict === 'pass'
-            ? `${detAudit.passedCount} passed, ${detAudit.skippedCount} skipped`
-            : `${detAudit.failedCount} failed`
+            ? `Structural pass (${detAudit.passedCount} passed, ${detAudit.skippedCount} skipped of ${detAudit.totalChecks})`
+            : `${detAudit.failedCount} of ${detAudit.totalChecks} failed`
         )
       ),
       el('span', { className: 'mono-label' }, 'Scripted replay: both B and D are supported'),
@@ -882,7 +891,7 @@ export function mountInspector(tabsRoot, stageRoot) {
               el(
                 'span',
                 { className: `status-pill ${audit.verdict === 'pass' ? 'pill-pass' : 'pill-fail'}` },
-                `Pass (${audit.passedCount}/${audit.evaluatedCount})`
+                `Structural pass (${audit.passedCount} passed, ${audit.skippedCount} skipped of ${audit.totalChecks})`
               )
             ),
             el('p', {}, buildHighlightedText(item.stem, pool.repeatedOpening)),
@@ -976,6 +985,7 @@ export function mountInspector(tabsRoot, stageRoot) {
     const rightMount = el('div', { className: 'case-right', id: 'sandbox-results' });
     const sbFeedbackMount = el('div', {});
     const siblingCalloutMount = el('div', {});
+    const siblingEditorMount = el('div', {});
     const headerPill = el('span', { className: 'status-pill pill-warn' }, '');
     const statusLine = el('span', { className: 'mono-meta', role: 'status', 'aria-live': 'polite' }, state.sandboxStatusMsg);
     const liveOutcomeText = el(
@@ -997,6 +1007,171 @@ export function mountInspector(tabsRoot, stageRoot) {
       }
     }
 
+    function renderSiblingEditor({ open = false } = {}) {
+      clear(siblingEditorMount);
+      const hasSibling = Boolean(state.sandboxItem.siblings?.length);
+      if (!hasSibling) {
+        siblingEditorMount.appendChild(
+          el(
+            'div',
+            { className: 'toolbar-actions' },
+            el(
+              'button',
+              {
+                type: 'button',
+                className: 'btn',
+                dataset: { testid: 'btn-attach-sibling' },
+                onClick: () => {
+                  const key = String(state.sandboxItem.correctKey || 'A').toUpperCase();
+                  const altKey = OPTION_KEYS.find((k) => k !== key) || 'B';
+                  state.sandboxItem.siblings = [
+                    {
+                      id: 'CUSTOM-SIBLING',
+                      stem: state.sandboxItem.stem || 'According to the passage, which statement is supported?',
+                      passage: state.sandboxItem.passage || '',
+                      options: { ...(state.sandboxItem.options || { A: '', B: '', C: '', D: '' }) },
+                      correctKey: altKey,
+                      rationale: state.sandboxItem.rationale || `Choice ${altKey} is correct.`,
+                      feedback: {},
+                    },
+                  ];
+                  lastRenderedSandboxAudit = null;
+                  clearStatus();
+                  renderSiblingEditor({ open: true });
+                  refreshSandboxAudit();
+                },
+              },
+              'Attach sibling item'
+            )
+          )
+        );
+        return;
+      }
+
+      const sib = state.sandboxItem.siblings[0];
+      const sibStemTa = el('textarea', {
+        className: 'input-area-sm',
+        id: 'sb-sib-stem',
+        rows: '2',
+        spellcheck: 'false',
+        value: sib.stem || '',
+        onInput: (e) => {
+          sib.stem = e.target.value;
+          autoSizeTextarea(e.target);
+          lastRenderedSandboxAudit = null;
+          clearStatus();
+          refreshSandboxAudit();
+        },
+      });
+      const sibKeySel = el(
+        'select',
+        {
+          className: 'input-select',
+          id: 'sb-sib-key',
+          onChange: (e) => {
+            sib.correctKey = e.target.value;
+            lastRenderedSandboxAudit = null;
+            clearStatus();
+            refreshSandboxAudit();
+          },
+        },
+        [...VALID_KEYS].map((k) => el('option', { value: k }, `Choice ${k}`))
+      );
+      sibKeySel.value = String(sib.correctKey || 'A').toUpperCase();
+
+      const sibOptGrid = el('div', { className: 'field-row-2' });
+      for (const k of OPTION_KEYS) {
+        const optTa = el('textarea', {
+          className: 'input-area-sm',
+          id: `sb-sib-opt-${k}`,
+          rows: '2',
+          spellcheck: 'false',
+          value: sib.options?.[k] || '',
+          onInput: (e) => {
+            if (!sib.options) sib.options = {};
+            sib.options[k] = e.target.value;
+            autoSizeTextarea(e.target);
+            lastRenderedSandboxAudit = null;
+            clearStatus();
+            refreshSandboxAudit();
+          },
+        });
+        sibOptGrid.appendChild(
+          el(
+            'div',
+            { className: 'field-wrap' },
+            el('label', { className: 'field-label', for: `sb-sib-opt-${k}` }, `Sibling Option ${k}`),
+            optTa
+          )
+        );
+      }
+
+      const sibRatTa = el('textarea', {
+        className: 'input-area-sm',
+        id: 'sb-sib-rationale',
+        rows: '2',
+        spellcheck: 'false',
+        value: sib.rationale || '',
+        onInput: (e) => {
+          sib.rationale = e.target.value;
+          autoSizeTextarea(e.target);
+          lastRenderedSandboxAudit = null;
+          clearStatus();
+          refreshSandboxAudit();
+        },
+      });
+
+      const removeBtn = el(
+        'button',
+        {
+          type: 'button',
+          className: 'btn',
+          dataset: { testid: 'btn-remove-sibling' },
+          onClick: () => {
+            state.sandboxItem.siblings = [];
+            lastRenderedSandboxAudit = null;
+            clearStatus();
+            renderSiblingEditor();
+            refreshSandboxAudit();
+          },
+        },
+        'Remove sibling'
+      );
+
+      siblingEditorMount.appendChild(
+        el(
+          'details',
+          { className: 'checks-disclosure', open: open ? true : undefined, dataset: { testid: 'sandbox-sibling-editor' } },
+          el('summary', {}, `Edit attached sibling item (${sib.id || 'sibling'})`),
+          el(
+            'div',
+            { className: 'field-grid', style: 'margin-top:0.75rem' },
+            el(
+              'div',
+              { className: 'field-wrap' },
+              el('label', { className: 'field-label', for: 'sb-sib-stem' }, 'Sibling question stem'),
+              sibStemTa
+            ),
+            el(
+              'div',
+              { className: 'field-wrap' },
+              el('label', { className: 'field-label', for: 'sb-sib-key' }, 'Sibling keyed answer'),
+              sibKeySel
+            ),
+            sibOptGrid,
+            el(
+              'div',
+              { className: 'field-wrap' },
+              el('label', { className: 'field-label', for: 'sb-sib-rationale' }, 'Sibling rationale (must quote shared span)'),
+              sibRatTa
+            ),
+            el('div', { className: 'toolbar-actions' }, removeBtn)
+          )
+        )
+      );
+      siblingEditorMount.querySelectorAll('textarea').forEach((ta) => autoSizeTextarea(ta));
+    }
+
     function refreshSandboxAudit() {
       const audit = runDeterministicAudit(state.sandboxItem);
       latestSandboxAudit = audit;
@@ -1015,7 +1190,11 @@ export function mountInspector(tabsRoot, stageRoot) {
             className: 'btn',
             dataset: { testid: 'btn-copy-receipt' },
             onClick: async () => {
-              const payload = JSON.stringify({ item: state.sandboxItem, audit: latestSandboxAudit }, null, 2);
+              const payload = JSON.stringify(
+                { item: sanitizeItemForExport(state.sandboxItem), audit: latestSandboxAudit },
+                null,
+                2
+              );
               try {
                 await navigator.clipboard.writeText(payload);
                 state.sandboxStatusMsg = 'JSON copied to clipboard.';
@@ -1035,7 +1214,11 @@ export function mountInspector(tabsRoot, stageRoot) {
             type: 'button',
             className: 'btn',
             onClick: () => {
-              const payload = JSON.stringify({ item: state.sandboxItem, audit: latestSandboxAudit }, null, 2);
+              const payload = JSON.stringify(
+                { item: sanitizeItemForExport(state.sandboxItem), audit: latestSandboxAudit },
+                null,
+                2
+              );
               const blob = new Blob([payload], { type: 'application/json' });
               const url = URL.createObjectURL(blob);
               const a = el('a', { href: url, download: `${state.sandboxItem.id || 'item'}-qc-results.json` });
@@ -1067,10 +1250,10 @@ export function mountInspector(tabsRoot, stageRoot) {
 
         const announcement =
           audit.failedCount > 0
-            ? `${audit.failedCount} check${audit.failedCount === 1 ? '' : 's'} failed.`
+            ? `${audit.failedCount} of ${audit.totalChecks} checks failed.`
             : audit.skippedCount > 0
-              ? `Pass: ${audit.passedCount} passed, ${audit.skippedCount} skipped.`
-              : `Pass: all ${audit.passedCount} checks passed.`;
+              ? `Structural pass: ${audit.passedCount} passed, ${audit.skippedCount} skipped of ${audit.totalChecks} (factual truth not checked locally).`
+              : `Structural pass: all ${audit.passedCount}/${audit.totalChecks} checks passed (factual truth not checked locally).`;
         if (announcement !== lastOutcomeAnnouncement) {
           liveOutcomeText.textContent = announcement;
           lastOutcomeAnnouncement = announcement;
@@ -1344,6 +1527,8 @@ export function mountInspector(tabsRoot, stageRoot) {
     );
     form.appendChild(sbFeedbackMount);
     form.appendChild(siblingCalloutMount);
+    renderSiblingEditor();
+    form.appendChild(siblingEditorMount);
 
     refreshSandboxAudit();
     return el(

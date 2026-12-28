@@ -162,10 +162,16 @@ function wireCopyEmail() {
 
   copyBtn.hidden = false;
   copyBtn.disabled = false;
+  let resetTimer = null;
   copyBtn.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(SITE_CONFIG.email);
       copyStatus.textContent = `Copied ${SITE_CONFIG.email}`;
+      copyBtn.textContent = 'Copied';
+      if (resetTimer) clearTimeout(resetTimer);
+      resetTimer = setTimeout(() => {
+        copyBtn.textContent = 'Copy';
+      }, 2200);
     } catch {
       copyStatus.textContent = 'Copy blocked. Select the address above.';
     }
@@ -175,12 +181,12 @@ function wireCopyEmail() {
 function wireTabLinks(inspectorApi) {
   const heroEditCta = document.getElementById('hero-edit-cta');
   if (heroEditCta) {
-    heroEditCta.textContent = 'Edit a question';
+    heroEditCta.textContent = 'Try the verifier';
   }
   const inspectorLead = document.getElementById('inspector-lead');
   if (inspectorLead) {
     inspectorLead.textContent =
-      'Sample questions you can edit here. The chart above and blind solve are scripted replays; all other checks run in this tab.';
+      'Nine local structural & quote checks (semantic truth needs model review). Chart and blind solve are scripted.';
   }
   if (!inspectorApi?.selectTab) return;
 

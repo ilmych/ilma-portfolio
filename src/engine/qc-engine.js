@@ -650,6 +650,7 @@ export function normalizeOptionForEquality(opt) {
   s = stripTrailingPeriods(s);
   if (!s) return '';
   s = normalizeCitationText(s, { preserveIsoCurrency: false });
+  s = s.replace(/\s*(=|\+|<=|>=|<>|!=|<|>|≤|≥|≠|×|÷)\s*/g, '$1');
   return stripTrailingPeriods(s);
 }
 
@@ -711,6 +712,34 @@ function hasInlineMarkdownTable(text) {
       if (/^\s*\|[^|\n]+\|[^|\n]+\|/.test(s.slice(lineStart, lineEnd))) {
         pipeRows += 1;
         if (pipeRows >= 2) return true;
+      }
+    }
+    if (nl === -1) break;
+    lineStart = nl + 1;
+  }
+  return false;
+}
+
+function hasStructuredTable(text) {
+  const s = String(text ?? '');
+  if (!s) return false;
+  if (hasInlineMarkdownTable(s)) return true;
+  if (s.indexOf('\n') === -1) return false;
+  let tabRows = 0;
+  let colRows = 0;
+  let lineStart = 0;
+  while (lineStart <= s.length) {
+    const nl = s.indexOf('\n', lineStart);
+    const lineEnd = nl === -1 ? s.length : nl;
+    const line = s.slice(lineStart, lineEnd).trim();
+    if (line) {
+      if (line.includes('\t') && line.split('\t').filter((c) => c.trim()).length >= 2) {
+        tabRows += 1;
+        if (tabRows >= 2) return true;
+      }
+      if (/\S\s{2,}\S/.test(line)) {
+        colRows += 1;
+        if (colRows >= 2) return true;
       }
     }
     if (nl === -1) break;
@@ -1016,7 +1045,9 @@ export function findPlaceholderLeak(text, { allowBlankUnderscores = false } = {}
     if (m) return m[0];
   }
 
-  const todoMatch = withoutQuotedNotes.match(/\b(?:TODO|TBD|FIXME)\s*:/);
+  const todoMatch = withoutQuotedNotes.match(
+    /\b(?:TODO|TBD|FIXME)\s*:|\b(?:TBD|FIXME)\b|(?<!\b(?:Chapter|Part|Section|Super\s+Bowl|Volume|Act|Book|Title)\s+)\bXXX\b|\bTODO\s+(?:add|insert|fill|fix|replace|update|write|verify|check|complete|standard|link|citation)\b/
+  );
   if (todoMatch) return todoMatch[0];
 
   return null;
@@ -1030,10 +1061,10 @@ const SEE_CROSSREF_IMMEDIATE_RE =
   /(?:^|[.;:(\n]\s*|\bplease\s+)see(?:\s+(?:the|a))?(?:\s+(?:button|tab|menu|field|option|document|report|guide|rule|page|link|box|checkbox|appendix|manual|handbook))?(?:\s+(?:marked|named|titled))?(?:[ \t]{0,4}:)?$/i;
 
 const SOURCE_NOUN_PATTERN =
-  '(?:passage|excerpt|article|text|poem|speech|letter|story|narrative|account|document|source|paragraph|sentences?|stanzas?|verses?|lines?\\s+\\d+(?:\\s*[-–]\\s*\\d+)?|(?:first|second|third|fourth|fifth|last|final|opening|closing|next|previous|preceding|following)\\s+(?:line|sentence|paragraph|stanza|verse|section)|section(?:\\s+\\d+(?:\\.\\d+)*)?|table|study|experiment|report|author|narrator|speaker|writer|poet|historian|scientist|researcher|essay|editorial|diary|journal|memoir|transcript|chapter|introduction|conclusion)';
+  '(?:passage|excerpt|article|text|poem|speech|letter|story|narrative|account|document|source|summary|discharge(?:\\s+summary)?|(?:clinical|progress|case|visit|patient)\\s+note|(?<!\\b(?:class|field|margin|teacher\'?s?|student\'?s?|our|my|your|their|his|her)\\s+)note(?!\\s+that\\b)|chart(?!\\s+on\\s+the\\s+(?:classroom\\s+|lab\\s+)?wall\\b)|policy|contract|agreement|clause|ruling|court|opinion|statute|brief|memo|guideline|protocol|filing|record|documentation|specification|paragraph|sentences?|stanzas?|verses?|lines?\\s+\\d+(?:\\s*[-–]\\s*\\d+)?|(?:first|second|third|fourth|fifth|last|final|opening|closing|next|previous|preceding|following)\\s+(?:line|sentence|paragraph|stanza|verse|section)|section(?:\\s+\\d+(?:\\.\\d+)*)?|table|study|experiment|report|author|narrator|speaker|writer|poet|historian|scientist|researcher|essay|editorial|diary|journal|memoir|transcript|chapter|introduction|conclusion)';
 
 const INTERNAL_SOURCE_NOUN_RE =
-  /\b(?:passage|excerpt|article|text|poem|speech|letter|story|narrative|account|document|source|paragraph|lines?|section|table|study|experiment|report|author|narrator|speaker|historian|scientist|researcher|writer|poet|sentences?|stanzas?|verses?|caption|footnote|heading|introduction|conclusion|summary|entr(?:y|ies)|records?|quote|columns?|rows?|timeline|transcript|diary|journal|memoir|essay|editorial|chapter)\b/i;
+  /\b(?:passage|excerpt|article|text|poem|speech|letter|story|narrative|account|document|source|summary|discharge|chart(?!\s+on\s+the\s+(?:classroom\s+|lab\s+)?wall\b)|policy|contract|agreement|clause|ruling|court|opinion|statute|brief|memo|guideline|protocol|filing|documentation|specification|paragraph|lines?|section|table|study|experiment|report|author|narrator|speaker|historian|scientist|researcher|writer|poet|sentences?|stanzas?|verses?|caption|footnote|heading|introduction|conclusion|entr(?:y|ies)|records?|quote|columns?|rows?|timeline|transcript|diary|journal|memoir|essay|editorial|chapter)\b/i;
 
 const META_ABSENCE_NO_CORE =
   'no(?:\\s+(?:such|other|further|additional|extra|more|new|direct|explicit|specific|clear|actual|real|valid|solid|strong|textual|supporting|relevant|exact|corresponding)){0,2}\\s+(?:mention|evidence|references?|description|account|discussion|summary|explanation|example|illustration|hint|clue|suggestion|assertion|information|details?|proof|reason|figure|number|value|rate|amount|count|total|limit|record|data|claim|quote|quotation|statement|word|words|phrase|phrases|line|lines|trace|sign|indication|support|basis|source)';
@@ -1052,13 +1083,13 @@ const NEGATION_WORD_RE = new RegExp(
   'i'
 );
 const QUOTING_VERB_PATTERN =
-  '(?:says?|said|states?|stated|reads?|writes?|wrote|quotes?|quoted|cites?|cited|mentions?|mentioned|specif(?:y|ies|ied)|notes?|noted|explains?|explained|argues?|argued|claims?|claimed|reports?|reported|observes?|observed|describes?|described|phras(?:e|es|ed)|calls?|called|establish(?:es|ed)?|confirms?|confirmed|puts?\\s+it|stipulates?|stipulated|requires?|required|provides?|provided|gives?|gave|lists?|listed|shows?|showed|records?|recorded|compares?|compared|contrasts?|contrasted|pairs?|paired|includes?|included|contains?|contained|uses?|tells?(?:\\s+(?:us|the\\s+reader|readers))?|told(?:\\s+(?:us|the\\s+reader|readers))?|indicates?|indicated|adds?|added|reveals?|revealed|demonstrates?|demonstrated|proves?|proved|points?\\s+out|pointed\\s+out|clarif(?:y|ies|ied)|makes?\\s+(?:it\\s+)?clear|made\\s+(?:it\\s+)?clear|asserts?|asserted|suggests?|suggested|maintains?|maintained|concludes?|concluded|finds?|found|identif(?:y|ies|ied)|presents?|presented|details?|detailed|documents?|documented|highlights?|highlighted|emphasizes?|emphasized|(?:ends?|ended|closes?|closed|opens?|opened|begins?|began)\\s+with(?:\\s+(?:a|an|the)\\s+[a-z\'’-]+){0,2}(?:\\s+of)?)';
+  '(?:says?|said|states?|stated|reads?|writes?|wrote|quotes?|quoted|cites?|cited|mentions?|mentioned|specif(?:y|ies|ied)|notes?|noted|explains?|explained|argues?|argued|claims?|claimed|reports?|reported|observes?|observed|describes?|described|phras(?:e|es|ed)|calls?|called|establish(?:es|ed)?|confirms?|confirmed|puts?\\s+it|stipulates?|stipulated|requires?|required|provides?|provided|gives?|gave|lists?|listed|shows?|showed|records?|recorded|compares?|compared|contrasts?|contrasted|pairs?|paired|includes?|included|contains?|contained|uses?|tells?(?:\\s+(?:us|the\\s+reader|readers))?|told(?:\\s+(?:us|the\\s+reader|readers))?|indicates?|indicated|adds?|added|reveals?|revealed|demonstrates?|demonstrated|proves?|proved|points?\\s+out|pointed\\s+out|clarif(?:y|ies|ied)|makes?\\s+(?:it\\s+)?clear|made\\s+(?:it\\s+)?clear|asserts?|asserted|suggests?|suggested|maintains?|maintained|concludes?|concluded|finds?|found|identif(?:y|ies|ied)|presents?|presented|details?|detailed|documents?|documented|highlights?|highlighted|emphasizes?|emphasized|rules?|ruled|holds?|held|(?:ends?|ended|closes?|closed|opens?|opened|begins?|began)\\s+with(?:\\s+(?:a|an|the)\\s+[a-z\'’-]+){0,2}(?:\\s+of)?)';
 
 const EXTERNAL_SPEECH_VERB_PATTERN =
   '(?:says?|said|states?|stated|reads?|writes?|wrote|gives?|gave|claims?|claimed|lists?|listed|quotes?|quoted|cites?|cited|mentions?|mentioned|asks?|asked|answers?|answered|responds?|responded|replies?|replied|offers?|offered|proposes?|proposed|suggests?|suggested|asserts?|asserted|prints?|printed|displays?|displayed|presents?|presented|shows?|showed|records?|recorded|logs?|logged|enters?|entered|marks?|marked|labels?|labeled|plots?|plotted|votes?(?:\\s+for)?|voted(?:\\s+for)?|picks?|picked|chooses?|chose|selects?|selected|guesses?|guessed|substitutes?|substituted|misreads?|misread|misquotes?|misquoted|misstates?|misstated|confuses?|confused|calculates?|calculated|computes?|computed|gets?|got|rounds?|rounded|doubles?|doubled|adds?|added|subtracts?|subtracted|replaces?|changes?|alters?|puts?)';
 
 const EXTERNAL_ARTIFACT_NOUN_RE =
-  /\b(?:board|whiteboard|chalkboard|blackboard|notes?|notebook|workbook|worksheet|textbook|booklet|manual|guide|handbook|handout|packet|binder|folder|sheet|syllabus|glossary|dictionary|almanac|ledger|logbook|catalog(?:ue)?|brochure|flyer|pamphlet|quiz|exam|test|rubric|homework|draft|margin|slides?|poster|screen|projector|response|reply|answer\s+key|classmate|student|learner|option|choice|distractor|partner|teacher|peer|groupmate|teammate)\b/i;
+  /\b(?:board|whiteboard|chalkboard|blackboard|(?:class|field|margin|teacher'?s?|student'?s?|our|my|your|their|his|her)\s+notes?|notes|notebook|workbook|worksheet|textbook|booklet|manual|guide|handbook|handout|packet|binder|folder|sheet|syllabus|glossary|dictionary|almanac|ledger|logbook|catalog(?:ue)?|brochure|flyer|pamphlet|quiz|exam|test|rubric|homework|draft|margin|slides?|poster|screen|projector|response|reply|answer\s+key|classmate|student|learner|option|choice|distractor|partner|teacher|peer|groupmate|teammate)\b/i;
 
 const NEGATION_BEFORE_QUOTING_VERB_RE = new RegExp(
   `(?:\\b(?:not|never|neither|nor|doesn't|doesn’t|didn't|didn’t|don't|don’t|cannot|can't|can’t|won't|won’t|without|fails?\\s+to|failed\\s+to|refuses?\\s+to|hardly|scarcely)\\b(?:\\s+[a-z'’]+){0,3}\\s+(?:${QUOTING_VERB_PATTERN}|impl(?:y|ies|ied)|support(?:s|ed)?|refer(?:s|red)?\\s+to|offer(?:s|ed)?|suppl(?:y|ies|ied)|featur(?:e|es|ed)|nam(?:e|es|ed))\\b|\\b(?:nowhere|nothing\\s+(?:in|about|from)|none\\s+of|in\\s+vain\\s+for|at\\s+no\\s+point|in\\s+no\\s+place|no\\s+(?:part|line|sentence|section|paragraph|word|phrase|detail)\\s+(?:of|in)|${META_ABSENCE_NO_CORE}|omits?|omitted|excludes?|excluded|lacks?|lacked|is\\s+not\\s+(?:a\\s+)?(?:source|evidence|support|basis))\\b)`,
@@ -3916,7 +3947,9 @@ function groupNormalizedDuplicates(entries) {
           status: 'skip',
           summary: skippedShort.length
             ? `Not evaluated: ${skippedShort.length} attributed citation${skippedShort.length === 1 ? ' is' : 's are'} a single non-numeric character.`
-            : 'Not evaluated: stem and rationale contain no attributed passage citations.',
+            : passage
+              ? 'Not evaluated: no attributed source quote found in stem or rationale (unquoted factual claims require semantic review).'
+              : 'Not evaluated: stem and rationale contain no attributed passage citations.',
           evidence: [],
           fieldIssues: [],
         };
@@ -4063,7 +4096,7 @@ function groupNormalizedDuplicates(entries) {
 
   // DET-06: Unattached Visual / Passage Stimulus Reference (tracks originating field for accurate UI binding)
   {
-    const inlineTable = hasInlineMarkdownTable(passage) || hasInlineMarkdownTable(stem);
+    const inlineTable = hasStructuredTable(passage) || hasStructuredTable(stem);
     const stemRefs = findExternalAssetReferencesCached(stem, { hasInlineTable: inlineTable });
     const ratRefs = findExternalAssetReferencesCached(rationale, { hasInlineTable: inlineTable });
     const visualRef = stemRefs.visual || ratRefs.visual;
@@ -4071,6 +4104,9 @@ function groupNormalizedDuplicates(entries) {
     const passageRef = stemRefs.passage || ratRefs.passage;
     const passageField = stemRefs.passage ? 'stem' : ratRefs.passage ? 'rationale' : 'stem';
     const hasSubstantivePassage = passage.length >= 30 && hasAtLeastWords(passage, 5);
+    const isTableRef = Boolean(passageRef && /\btable\b/i.test(passageRef));
+    const missingTableData = isTableRef && !inlineTable && !hasVisualAsset;
+    const missingPassageStimulus = Boolean(passageRef) && (isTableRef ? missingTableData : !hasSubstantivePassage);
 
     const evidence = [];
     const fieldIssues = [];
@@ -4079,29 +4115,36 @@ function groupNormalizedDuplicates(entries) {
       evidence.push(msg);
       fieldIssues.push({ field: 'visual', fallbackField: visualField, message: msg });
     }
-    if (passageRef && !hasSubstantivePassage) {
-      const msg = `Passage reference without substantive stimulus: "${passageRef}"`;
+    if (missingPassageStimulus) {
+      const msg = isTableRef
+        ? `Table reference without tabular data or visual asset: "${passageRef}"`
+        : `Passage reference without substantive stimulus: "${passageRef}"`;
       evidence.push(msg);
-      fieldIssues.push({ field: 'passage', fallbackField: passageField, message: msg });
+      fieldIssues.push({ field: isTableRef ? 'passage' : 'passage', fallbackField: passageField, message: msg });
     }
 
     const failed = evidence.length > 0;
     let summary = 'Self-contained item: no unattached figure, graph, or passage reference matched.';
     if (failed) {
-      if (visualRef && !hasVisualAsset && passageRef && !hasSubstantivePassage) {
-        summary = 'Item references both an unattached visual figure and an unattached passage stimulus.';
+      if (visualRef && !hasVisualAsset && missingPassageStimulus) {
+        summary = 'Item references both an unattached visual figure and an unattached passage or table stimulus.';
       } else if (visualRef && !hasVisualAsset) {
         summary =
           'Item references a visual figure, graph, or diagram with no visual asset attached (plain text passage alone does not satisfy visual inspection).';
+      } else if (isTableRef) {
+        summary =
+          'Item references a table with no structured table data or visual asset attached (plain prose alone does not satisfy a table reference).';
       } else {
         summary = 'Item references a passage, excerpt, or table with no substantive passage stimulus attached.';
       }
     } else if (visualRef && passageRef) {
-      summary = 'Referenced passage is attached; visual figure is marked attached (self-reported).';
+      summary = 'Referenced passage is attached; visual figure is marked attached (self-reported; image pixels are not inspected in browser-only mode).';
     } else if (visualRef) {
-      summary = 'Referenced visual figure is marked attached (self-reported).';
+      summary = 'Referenced visual figure is marked attached (self-reported; image pixels are not inspected in browser-only mode).';
     } else if (passageRef) {
-      summary = 'Referenced passage or table stimulus is attached.';
+      summary = isTableRef
+        ? 'Referenced table stimulus is present.'
+        : 'Referenced passage or excerpt stimulus is attached.';
     }
 
     checks.push({

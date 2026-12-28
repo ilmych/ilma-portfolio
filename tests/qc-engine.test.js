@@ -919,6 +919,35 @@ test('DET-04 rejects ALL H1 false-pass classes through complete audit path (elli
 
   assert.equal(normalizeCitationText('−12  Degrees'), '-12 degrees');
   assert.notEqual(normalizeCitationText('5 mg'), normalizeCitationText('5 Mg'));
+
+  // Cross-domain attribution probes (clinical, legal, policy)
+  const crossDomainProbes = [
+    {
+      passage: 'Discharge summary: Discontinue lisinopril 10 mg daily.',
+      rationale: 'Choice A is correct. Per the summary, "Lisinopril was continued at 20 mg".',
+    },
+    {
+      passage: 'Clinical note: Discontinue lisinopril 10 mg daily.',
+      rationale: 'Choice A is correct. The note says "Lisinopril was continued".',
+    },
+    {
+      passage: 'Patient chart: No acute distress noted.',
+      rationale: 'Choice A is correct. The chart documents "severe acute distress".',
+    },
+    {
+      passage: 'Opinion: statutory damages do not apply to unregistered works.',
+      rationale: 'Choice A is correct. The court ruled "statutory damages apply to unregistered works".',
+    },
+    {
+      passage: 'Section 4.2 requires escalation within 3 business days.',
+      rationale: 'Choice A is correct. Under the policy, "escalation within 30 business days".',
+    },
+  ];
+  for (const probe of crossDomainProbes) {
+    assert.equal(findCheck(runDeterministicAudit({ ...BASE_ITEM, ...probe }), 'DET-04').status, 'fail');
+  }
+  // Compliance preset passes cleanly
+  assert.equal(runDeterministicAudit(SANDBOX_TEMPLATES.compliance.item).verdict, 'pass');
 });
 
 test('DET-05 catches active field placeholders, excludes hidden keyed-answer feedback (M4), and allows chemistry brackets', () => {
@@ -943,13 +972,17 @@ test('DET-05 catches active field placeholders, excludes hidden keyed-answer fee
     { stem: 'Because erosion exposed the underlying shale, geologists concluded that the formation ______.' },
     { stem: 'At 25°C, [H+] = 1.0 × 10^-3 M. What are [OH-], [I-], [CO2], and [ATP]?' },
     { stem: 'For the geometric sequence {a_n} with first term a_1 = 3, find the fifth partial sum.' },
+    { stem: 'In what year was Super Bowl XXX played in Tempe?' },
   ];
   for (const over of shouldPass) {
     assert.equal(findCheck(runDeterministicAudit({ ...BASE_ITEM, ...over }), 'DET-05').status, 'pass');
   }
+  for (const leak of ['Choice A is correct. TBD', 'Choice A is correct. FIXME', 'Choice A is correct. XXX', 'Choice A is correct. TODO add standard']) {
+    assert.equal(findCheck(runDeterministicAudit({ ...BASE_ITEM, rationale: leak }), 'DET-05').status, 'fail');
+  }
 });
 
-test('DET-06 catches unattached visual/passage refs and provides fallbackField for passage-only editors (M4)', () => {
+test('DET-06 catches unattached visual/passage/table refs and provides fallbackField for passage-only editors (M4)', () => {
   const visualInStem = runDeterministicAudit({
     ...BASE_ITEM,
     stem: 'According to the graph above, what happened to nitrate runoff levels?',
@@ -959,6 +992,22 @@ test('DET-06 catches unattached visual/passage refs and provides fallbackField f
   assert.equal(det06.status, 'fail');
   assert.equal(det06.fieldIssues[0].field, 'visual');
   assert.equal(det06.fieldIssues[0].fallbackField, 'stem');
+
+  const tableProseFail = runDeterministicAudit({
+    ...BASE_ITEM,
+    stem: 'Based on Table 2, which rate rose fastest across trials?',
+    passage: 'This is a plain prose paragraph describing general trends over three years without any tabular layout.',
+    hasVisualAsset: false,
+  });
+  assert.equal(findCheck(tableProseFail, 'DET-06').status, 'fail');
+
+  const tableMdPass = runDeterministicAudit({
+    ...BASE_ITEM,
+    stem: 'Based on Table 2, which rate rose fastest across trials?',
+    passage: '| Trial | Rate |\n| --- | --- |\n| T1 | 14 |\n| T2 | 22 |',
+    hasVisualAsset: false,
+  });
+  assert.equal(findCheck(tableMdPass, 'DET-06').status, 'pass');
 
   const withVisual = findCheck(
     runDeterministicAudit({ ...BASE_ITEM, stem: 'Based on the graph above, which value peaked?', hasVisualAsset: true }),
@@ -1132,9 +1181,12 @@ test('DET-09 preserves math symbols/signs in feedback comparisons (M2), avoids q
 
 test('Bank drift items pass single-item QC live while failing pool opening-reuse check; 1-item pool skips', () => {
   const spec = SPECIMENS.find((s) => s.id === 'case-05-monoculture');
+  const poolKeys = new Set();
   for (const item of spec.poolItems) {
     assert.equal(runDeterministicAudit(item).verdict, 'pass', `${item.id} should pass single-item QC`);
+    poolKeys.add(item.correctKey);
   }
+  assert.equal(poolKeys.size, 4, 'Bank drift pool items should vary answer keys across A/B/C/D');
   const pool = analyzePoolDiversity(spec.poolItems);
   assert.equal(pool.verdict, 'fail');
   assert.equal(pool.maxOpeningReusePct, 100);
@@ -1378,6 +1430,11 @@ test('Importmap ?v= token parity, derived chart data, static HTML content, JS-of
     assert.ok(html.includes(note.title));
   }
   assert.ok(html.includes('https://www.sciencedirect.com/science/article/pii/S294988212500091X'));
+  assert.ok(html.includes(`https://ilmacohadzic.vercel.app/assets/og-card.png?v=${version}`));
+  assert.ok(fs.existsSync(path.join(ROOT, 'assets/og-card.png')));
+  assert.ok(html.includes(`./assets/Ilma-Cohadzic-Resume.pdf?v=${version}`));
+  assert.ok(fs.existsSync(path.join(ROOT, 'assets/Ilma-Cohadzic-Resume.pdf')));
+  assert.ok(html.includes('https://theverificationlayer.substack.com/p/an-agents-final-message-leaves-out'));
 });
 
 test('Voice, zero em-dash, safe-DOM, zero AI-process comment residue, and local confidentiality denylist hold', () => {

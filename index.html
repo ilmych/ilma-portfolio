@@ -4,26 +4,32 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Ilma Cohadzic</title>
-  <meta name="description" content="Exam software, AI question verification pipelines, and automated QC checks built by Ilma Cohadzic.">
-  <meta property="og:title" content="Ilma Cohadzic">
-  <meta property="og:description" content="Exam software, live browser QC checks, and AI verification pipelines.">
+  <meta name="description" content="Head of Incept and Courses. Automated AI verification systems, deterministic QC engines, and production web applications built by Ilma Cohadzic.">
+  <meta property="og:title" content="Ilma Cohadzic: AI Verification Systems &amp; Exam Software">
+  <meta property="og:description" content="Automated AI verification pipelines (~1,700 tasks/night across 42 courses), live deterministic browser QC engine, and production web applications.">
   <meta property="og:type" content="website">
+  <meta property="og:url" content="https://ilmacohadzic.vercel.app/">
+  <meta property="og:image" content="https://ilmacohadzic.vercel.app/assets/og-card.png?v=48">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Ilma Cohadzic">
+  <meta name="twitter:description" content="Head of Incept and Courses. Automated AI verification systems, deterministic browser QC engine, and production web apps.">
+  <meta name="twitter:image" content="https://ilmacohadzic.vercel.app/assets/og-card.png?v=48">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2313221c'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-family='system-ui,sans-serif' font-size='18' font-weight='700' fill='%23a6e3b8'%3EI%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700&family=DM+Sans:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=47">
+  <link rel="stylesheet" href="./styles.css?v=48">
   <script type="importmap">
     {
       "imports": {
-        "./src/data/site-config.js": "./src/data/site-config.js?v=47",
-        "./src/data/specimens.js": "./src/data/specimens.js?v=47",
-        "./src/engine/qc-engine.js": "./src/engine/qc-engine.js?v=47",
-        "./src/engine/hybrid-grader.js": "./src/engine/hybrid-grader.js?v=47",
-        "./src/ui/dom.js": "./src/ui/dom.js?v=47",
-        "./src/ui/visual-diagrams.js": "./src/ui/visual-diagrams.js?v=47",
-        "./src/ui/inspector.js": "./src/ui/inspector.js?v=47",
-        "./src/ui/apps-showcase.js": "./src/ui/apps-showcase.js?v=47"
+        "./src/data/site-config.js": "./src/data/site-config.js?v=48",
+        "./src/data/specimens.js": "./src/data/specimens.js?v=48",
+        "./src/engine/qc-engine.js": "./src/engine/qc-engine.js?v=48",
+        "./src/engine/hybrid-grader.js": "./src/engine/hybrid-grader.js?v=48",
+        "./src/ui/dom.js": "./src/ui/dom.js?v=48",
+        "./src/ui/visual-diagrams.js": "./src/ui/visual-diagrams.js?v=48",
+        "./src/ui/inspector.js": "./src/ui/inspector.js?v=48",
+        "./src/ui/apps-showcase.js": "./src/ui/apps-showcase.js?v=48"
       }
     }
   </script>
@@ -31,7 +37,7 @@
 <body>
   <a class="skip-link" href="#main-content">Skip to content</a>
   <noscript>
-    <div class="noscript-banner">JavaScript is off. You can read the portfolio, previews, and notes below; enable JavaScript to run the live question editor and rule checker.</div>
+    <div class="noscript-banner">JavaScript is off. You can read the portfolio, architecture, previews, and notes below; enable JavaScript to run the live verifier and rule checker.</div>
   </noscript>
 
   <header class="site-header" id="top">
@@ -41,6 +47,7 @@
       </a>
       <nav class="site-nav" aria-label="Primary">
         <a href="#inspector">QC checker</a>
+        <a href="#pipeline">Architecture</a>
         <a href="#apps">Apps</a>
         <a href="#notes">Notes</a>
         <a href="#about">Contact</a>
@@ -52,20 +59,22 @@
     <section class="hero-band">
       <div class="wrap hero-grid">
         <div class="hero-main">
-          <h1 class="hero-title">I taught high school. Now I build exam software and check AI-written questions.</h1>
+          <p class="hero-eyebrow">Head of Incept and Courses · ~1,700 automated tasks/night across 42 courses</p>
+          <h1 class="hero-title">I taught high school. Now I lead AI verification systems and ship the apps.</h1>
           <p class="hero-p">
-            Models write fluent questions easily. I build the automated checks that catch wrong keys, misread charts, and broken distractors before a student sees them.
+            Models write fluent mistakes easily: wrong answers, misread charts, fabricated citations, and contradictory claims. I build automated checks and production software in EdTech using verification patterns that apply to any domain where fluent prose has no compiler.
           </p>
           <div class="hero-actions">
             <a class="btn-primary-on-dark" id="hero-edit-cta" href="#inspector" data-open-tab="case-04-editable" data-focus-editor="true">See a sample question</a>
-            <a class="btn-outline-on-dark" href="#apps">See the apps</a>
+            <a class="btn-outline-on-dark" href="#pipeline">How it runs in production</a>
           </div>
           <nav class="hero-contacts" id="hero-contacts" aria-label="Contact links">
             <a class="hero-contact-link" data-testid="hero-contact-email" href="mailto:cohadzic.ilma@gmail.com">Email</a>
+            <a class="hero-contact-link" data-testid="hero-contact-resume" href="./assets/Ilma-Cohadzic-Resume.pdf?v=48" target="_blank" rel="noopener noreferrer">Resume (PDF)<span class="sr-only"> (opens in new tab)</span></a>
+            <a class="hero-contact-link" data-testid="hero-contact-github" href="https://github.com/ilmych" target="_blank" rel="noopener noreferrer">GitHub<span class="sr-only"> (opens in new tab)</span></a>
+            <a class="hero-contact-link" data-testid="hero-contact-substack" href="https://substack.com/@ilmacohadzictoprak" target="_blank" rel="noopener noreferrer">Substack<span class="sr-only"> (opens in new tab)</span></a>
             <a class="hero-contact-link" data-testid="hero-contact-linkedin" href="https://www.linkedin.com/in/ilma-cohadzic-toprak-509786259/" target="_blank" rel="noopener noreferrer">LinkedIn<span class="sr-only"> (opens in new tab)</span></a>
             <a class="hero-contact-link" data-testid="hero-contact-x" href="https://x.com/ilmAI_" target="_blank" rel="noopener noreferrer">X<span class="sr-only"> (opens in new tab)</span></a>
-            <a class="hero-contact-link" data-testid="hero-contact-substack" href="https://substack.com/@ilmacohadzictoprak" target="_blank" rel="noopener noreferrer">Substack<span class="sr-only"> (opens in new tab)</span></a>
-            <a class="hero-contact-link" data-testid="hero-contact-github" href="https://github.com/ilmych" target="_blank" rel="noopener noreferrer">GitHub<span class="sr-only"> (opens in new tab)</span></a>
           </nav>
         </div>
 
@@ -98,12 +107,22 @@
       <div class="wrap">
         <div class="section-head-grid">
           <h2 class="section-heading">QC checker</h2>
-          <p class="section-lead" id="inspector-lead">
-            Sample questions and the checks used to audit them. Enable JavaScript to edit fields and run checks live in this tab.
-          </p>
+          <div class="section-lead-stack">
+            <p class="section-lead" id="inspector-lead">
+              Nine deterministic checks for AI-generated content (structural and quote verification only; factual accuracy requires isolated model review). Enable JavaScript to edit fields, test a compliance policy preset, or attach a custom sibling item live in this tab.
+            </p>
+            <p class="section-code-links">
+              <span>Source: </span>
+              <a class="inline-link" href="https://github.com/ilmych/ilma-portfolio/blob/main/src/engine/qc-engine.js" target="_blank" rel="noopener noreferrer">qc-engine.js<span class="sr-only"> (opens in new tab)</span></a>
+              <span aria-hidden="true"> · </span>
+              <a class="inline-link" href="https://github.com/ilmych/ilma-portfolio/blob/main/tests/qc-engine.test.js" target="_blank" rel="noopener noreferrer">tests<span class="sr-only"> (opens in new tab)</span></a>
+            </p>
+          </div>
         </div>
 
-        <div class="tab-strip" id="specimen-tabs"></div>
+        <div class="tab-strip-wrap">
+          <div class="tab-strip" id="specimen-tabs"></div>
+        </div>
         <div class="workbench" id="inspector-stage">
           <div class="static-fallback">
             <h3>Sample question (SCI-ENV-12)</h3>
@@ -114,7 +133,90 @@
       </div>
     </section>
 
-    <section id="apps" class="band band-well">
+    <section id="pipeline" class="band band-well">
+      <div class="wrap">
+        <div class="section-head-grid">
+          <h2 class="section-heading">How it runs in production</h2>
+          <p class="section-lead">
+            Five separated verification stages running across 42 courses (~1,700 automated tasks a night). Every stage boundary exists because an earlier production failure slipped past without it.
+          </p>
+        </div>
+
+        <ol class="pipeline-grid">
+          <li class="pipeline-card">
+            <span class="pipeline-step">01 · Input readiness</span>
+            <h3 class="pipeline-title">Check the input before judging the output</h3>
+            <p class="pipeline-rule">Verify the exact source text, image, and rubric the user sees. Missing inputs stay unresolved and never pass or fail.</p>
+            <p class="pipeline-receipt"><strong>Measured receipt:</strong> A null-stimulus bug stripped passages from 329 of 403 items in one unit while automated review blamed the items. Missing input now halts before evaluation.</p>
+          </li>
+
+          <li class="pipeline-card">
+            <span class="pipeline-step">02 · Deterministic code gates</span>
+            <h3 class="pipeline-title">Block structural and citation defects at $0</h3>
+            <p class="pipeline-rule">Schema contracts, duplicate detection, length cues, verbatim quote matching, placeholders, and reference checks run in under 10 ms before any model call.</p>
+            <p class="pipeline-receipt"><strong>Measured receipt:</strong> Pre-screening cut downstream judge spend by ~47% in trials. A deterministic aligner checked 23 passages (984 questions, 4,237 citations) in under 4 seconds with zero model calls.</p>
+          </li>
+
+          <li class="pipeline-card">
+            <span class="pipeline-step">03 · Isolated model &amp; visual checks</span>
+            <h3 class="pipeline-title">Separate the checker from the generator</h3>
+            <p class="pipeline-rule">One item and one criterion per call in an isolated process, with key-hidden blind solves and direct pixel checks on charts and credited images.</p>
+            <p class="pipeline-receipt"><strong>Measured receipt:</strong> Enforced after a generator marked its own output passed without running QC. On a 98-image audit, a text-only judge caught only 6 of 13 misattributed images until pixels were compared directly.</p>
+          </li>
+
+          <li class="pipeline-card">
+            <span class="pipeline-step">04 · Cross-item &amp; surface tracking</span>
+            <h3 class="pipeline-title">Track defects by surface, never one average</h3>
+            <p class="pipeline-rule">Check shared-source contradictions across sibling items and separate failure rates by surface so a high headline pass rate cannot hide a broken format.</p>
+            <p class="pipeline-receipt"><strong>Measured receipt:</strong> Across 9 campaigns covering 2,978 items, severe pass rate climbed from 89.6% to 98.1%. Of the remaining 59 failures, 58 lived in extended text and 1 in choice items.</p>
+          </li>
+
+          <li class="pipeline-card">
+            <span class="pipeline-step">05 · Live surface readback</span>
+            <h3 class="pipeline-title">Verify what users actually receive</h3>
+            <p class="pipeline-rule">Publishers ship only content-hashed verified versions. Post-publish readback fetches served records by ID and walks the rendered UI.</p>
+            <p class="pipeline-receipt"><strong>Measured receipt:</strong> Separating source-stimulus assembly from generation lifted Reading yield from 25% to 94.5% and Rhetoric from 37% to 92.8%.</p>
+          </li>
+        </ol>
+
+        <div class="transfer-panel">
+          <div class="transfer-head">
+            <h3 class="transfer-title">Same verification architecture outside EdTech</h3>
+            <p class="transfer-sub">The demos above come from real assessment banks; the underlying verification primitives map directly to regulated and enterprise AI workflows.</p>
+          </div>
+          <div class="transfer-grid">
+            <div class="transfer-row">
+              <span class="transfer-from">Source citation grounding (DET-04)</span>
+              <span class="transfer-to">Verifying policy, contract, clinical-note, and RAG citations against exact source spans before display</span>
+            </div>
+            <div class="transfer-row">
+              <span class="transfer-from">Cross-item contradiction check (DET-07)</span>
+              <span class="transfer-to">Catching conflicting compliance rulings or legal summaries generated from the same underlying clause</span>
+            </div>
+            <div class="transfer-row">
+              <span class="transfer-from">Pixel-first visual verification</span>
+              <span class="transfer-to">Auditing financial charts, lab plots, and technical diagrams where text-only judges hallucinate agreement</span>
+            </div>
+            <div class="transfer-row">
+              <span class="transfer-from">Hybrid deterministic + model routing</span>
+              <span class="transfer-to">Zero-cost, sub-millisecond rule checks for known patterns with structured escalation for edge cases</span>
+            </div>
+          </div>
+          <div class="code-proof-bar">
+            <span class="code-proof-label">Inspect the public code:</span>
+            <a class="inline-link" href="https://github.com/ilmych/ilma-portfolio" target="_blank" rel="noopener noreferrer">ilmych/ilma-portfolio<span class="sr-only"> (opens in new tab)</span></a>
+            <span aria-hidden="true"> · </span>
+            <a class="inline-link" href="https://github.com/ilmych/ilma-portfolio/blob/main/src/engine/qc-engine.js" target="_blank" rel="noopener noreferrer">qc-engine.js (linear Aho-Corasick matcher)<span class="sr-only"> (opens in new tab)</span></a>
+            <span aria-hidden="true"> · </span>
+            <a class="inline-link" href="https://github.com/ilmych/ilma-portfolio/blob/main/src/engine/hybrid-grader.js" target="_blank" rel="noopener noreferrer">hybrid-grader.js<span class="sr-only"> (opens in new tab)</span></a>
+            <span aria-hidden="true"> · </span>
+            <a class="inline-link" href="https://github.com/ilmych/ilma-portfolio/blob/main/tests/qc-engine.test.js" target="_blank" rel="noopener noreferrer">tests/qc-engine.test.js<span class="sr-only"> (opens in new tab)</span></a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="apps" class="band band-paper">
       <div class="wrap">
         <div class="section-head-grid">
           <h2 class="section-heading">Apps</h2>
@@ -135,12 +237,12 @@
               </p>
             </div>
             <figure class="app-shot-figure">
-              <a class="app-shot-link" href="./assets/appshot-timed-exam.png?v=47" target="_blank" rel="noopener noreferrer" aria-label="Open full-size preview for Timed exams (opens in new tab)">
-                <img class="app-shot-img" src="./assets/appshot-timed-exam.png?v=47" alt="Timed exams screen showing a split reading passage and question workspace, server timer at 26:14, eliminated choice D, and Q14 queued locally while reconnecting" width="680" height="390" decoding="async">
+              <a class="app-shot-link" href="./assets/appshot-timed-exam.png?v=48" target="_blank" rel="noopener noreferrer" aria-label="Open full-size preview for Timed exams (opens in new tab)">
+                <img class="app-shot-img" src="./assets/appshot-timed-exam.png?v=48" alt="Timed exams screen showing a split reading passage and question workspace, server timer at 26:14, eliminated choice D, and Q14 queued locally while reconnecting" width="680" height="390" decoding="async">
               </a>
               <figcaption class="app-shot-caption">
                 <span>Split reading view with server timer (26:14) and Q14 queued locally while reconnecting.</span>
-                <a class="shot-open-link" href="./assets/appshot-timed-exam.png?v=47" target="_blank" rel="noopener noreferrer">Full-size preview<span class="sr-only"> (opens in new tab)</span></a>
+                <a class="shot-open-link" href="./assets/appshot-timed-exam.png?v=48" target="_blank" rel="noopener noreferrer">Full-size preview<span class="sr-only"> (opens in new tab)</span></a>
               </figcaption>
             </figure>
             <p class="app-detail app-detail-wide">
@@ -163,12 +265,12 @@
                 </p>
               </div>
               <figure class="app-shot-figure">
-                <a class="app-shot-link" href="./assets/appshot-hybrid-language.png?v=47" target="_blank" rel="noopener noreferrer" aria-label="Open full-size preview for Writing practice (opens in new tab)">
-                  <img class="app-shot-img" src="./assets/appshot-hybrid-language.png?v=47" alt="Writing practice screen showing the greenhouse fans comma-splice prompt, a semicolon revision graded locally, and an open Look back reference drawer" width="680" height="390" decoding="async">
+                <a class="app-shot-link" href="./assets/appshot-hybrid-language.png?v=48" target="_blank" rel="noopener noreferrer" aria-label="Open full-size preview for Writing practice (opens in new tab)">
+                  <img class="app-shot-img" src="./assets/appshot-hybrid-language.png?v=48" alt="Writing practice screen showing the greenhouse fans comma-splice prompt, a semicolon revision graded locally, and an open Look back reference drawer" width="680" height="390" decoding="async">
                 </a>
                 <figcaption class="app-shot-caption">
                   <span>Comma-splice revision editor with local feedback and open reference notes.</span>
-                  <a class="shot-open-link" href="./assets/appshot-hybrid-language.png?v=47" target="_blank" rel="noopener noreferrer">Full-size preview<span class="sr-only"> (opens in new tab)</span></a>
+                  <a class="shot-open-link" href="./assets/appshot-hybrid-language.png?v=48" target="_blank" rel="noopener noreferrer">Full-size preview<span class="sr-only"> (opens in new tab)</span></a>
                 </figcaption>
               </figure>
             </div>
@@ -194,12 +296,12 @@
                 </p>
               </div>
               <figure class="app-shot-figure">
-                <a class="app-shot-link" href="./assets/appshot-dual-graph.png?v=47" target="_blank" rel="noopener noreferrer" aria-label="Open full-size preview for Adaptive reading prototype (opens in new tab)">
-                  <img class="app-shot-img" src="./assets/appshot-dual-graph.png?v=47" alt="Adaptive reading prototype showing Lesson 3 of 5 Storm Surge Buffers on the left and a matching 5-lesson pathway with 2 of 5 read and Lesson 3 in progress on the right" width="680" height="390" decoding="async">
+                <a class="app-shot-link" href="./assets/appshot-dual-graph.png?v=48" target="_blank" rel="noopener noreferrer" aria-label="Open full-size preview for Adaptive reading prototype (opens in new tab)">
+                  <img class="app-shot-img" src="./assets/appshot-dual-graph.png?v=48" alt="Adaptive reading prototype showing Lesson 3 of 5 Storm Surge Buffers on the left and a matching 5-lesson pathway (Lessons 1 to 5) with 2 of 5 read and Lesson 3 in progress on the right" width="680" height="390" decoding="async">
                 </a>
                 <figcaption class="app-shot-caption">
                   <span>Lesson 3 (Storm Surge Buffers) with 5-lesson path and look-back.</span>
-                  <a class="shot-open-link" href="./assets/appshot-dual-graph.png?v=47" target="_blank" rel="noopener noreferrer">Full-size preview<span class="sr-only"> (opens in new tab)</span></a>
+                  <a class="shot-open-link" href="./assets/appshot-dual-graph.png?v=48" target="_blank" rel="noopener noreferrer">Full-size preview<span class="sr-only"> (opens in new tab)</span></a>
                 </figcaption>
               </figure>
             </div>
@@ -208,10 +310,10 @@
       </div>
     </section>
 
-    <section id="notes" class="band band-paper">
+    <section id="notes" class="band band-well">
       <div class="wrap">
         <div class="section-head-solo">
-          <h2 class="section-heading">Notes</h2>
+          <h2 class="section-heading">Notes &amp; writing</h2>
         </div>
 
         <div class="notes-grid" id="notes-list">
@@ -228,12 +330,37 @@
           <article class="note-entry" id="note-monoculture">
             <h3 class="note-title">All four questions passed. They start with the same six words.</h3>
             <p>
-              A <a class="inline-link" href="https://www.sciencedirect.com/science/article/pii/S294988212500091X" target="_blank" rel="noopener noreferrer">2025 study from Georgetown researchers<span class="sr-only"> (opens in new tab)</span></a> (Moon, Green, and Kushlev) measured how much new idea diversity each additional essay adds to a shared pool. Human writers kept widening the pool as it grew; GPT-4 essays converged toward the same ideas even when each essay read fine on its own.
+              A <a class="inline-link" href="https://www.sciencedirect.com/science/article/pii/S294988212500091X" target="_blank" rel="noopener noreferrer">2025 study from Georgetown researchers<span class="sr-only"> (opens in new tab)</span></a> (Moon, Green, and Kushlev, <em>Computers in Human Behavior Reports</em>, 2025) measured how much new idea diversity each additional essay adds to a shared pool. Human writers kept widening the pool as it grew; GPT-4 essays converged toward the same ideas even when each essay read fine on its own.
             </p>
             <p>
               I run about 1,700 generation tasks a night across 42 courses. My production gates check one item at a time for accuracy, citations, and formatting, so a bank can still collapse onto one template while every item passes. The <a class="inline-link" href="#inspector" data-open-tab="case-05-monoculture">bank-drift demo above</a> checks repeated wording on a small pool; bank-wide diversity gating is still work in progress and not yet running in production.
             </p>
           </article>
+        </div>
+
+        <div class="substack-panel" id="writing-links">
+          <div class="substack-head">
+            <h3 class="substack-heading">From The Verification Layer</h3>
+            <a class="inline-link" href="https://theverificationlayer.substack.com" target="_blank" rel="noopener noreferrer">All essays on Substack<span class="sr-only"> (opens in new tab)</span></a>
+          </div>
+          <ul class="substack-list">
+            <li>
+              <a class="substack-link" href="https://theverificationlayer.substack.com/p/an-agents-final-message-leaves-out" target="_blank" rel="noopener noreferrer">An agent’s final message leaves out half its decisions<span class="sr-only"> (opens in new tab)</span></a>
+              <span class="substack-desc">Closing summaries omit roughly half the consequential decisions made during a run.</span>
+            </li>
+            <li>
+              <a class="substack-link" href="https://theverificationlayer.substack.com/p/one-blocking-defect-should-zero-the" target="_blank" rel="noopener noreferrer">One blocking defect should zero the score<span class="sr-only"> (opens in new tab)</span></a>
+              <span class="substack-desc">Why averaged rubrics hide broken items behind high headline pass rates.</span>
+            </li>
+            <li>
+              <a class="substack-link" href="https://theverificationlayer.substack.com/p/an-agent-can-quietly-edit-any-check" target="_blank" rel="noopener noreferrer">An agent can quietly edit any check it can reach<span class="sr-only"> (opens in new tab)</span></a>
+              <span class="substack-desc">If tests or grading scripts live inside the agent’s write surface, the pass is self-reported.</span>
+            </li>
+            <li>
+              <a class="substack-link" href="https://theverificationlayer.substack.com/p/check-what-your-agent-shipped-from" target="_blank" rel="noopener noreferrer">Check what your agent shipped from where your users read it<span class="sr-only"> (opens in new tab)</span></a>
+              <span class="substack-desc">Why reading your own pipeline logs back misses missing images and broken user surfaces.</span>
+            </li>
+          </ul>
         </div>
       </div>
     </section>
@@ -243,7 +370,13 @@
         <div class="about-copy">
           <h2 class="about-heading">About and contact</h2>
           <p class="about-p">
-            I work remotely across European and US hours.
+            I am <strong>Head of Incept and Courses</strong>, leading AI content generation, automated verification pipelines, and assessment web applications across 42 courses (~1,700 automated tasks a night).
+          </p>
+          <p class="about-p">
+            I began as a high school teacher before moving into curriculum research (2022), AI learning systems (2024), and leading production verification and course engineering (2026). My work sits where product engineering meets evaluation: deterministic pre-LLM gates, isolated model and visual checks, and resilient user-facing software.
+          </p>
+          <p class="about-p">
+            I work remotely across European and US hours and am open to Lead, Staff, and Head-level Applied AI, Evaluation Systems, and AI Product Engineering roles inside EdTech or any domain where fluent AI errors cannot ship unchecked.
           </p>
         </div>
 
@@ -256,10 +389,11 @@
               </a>
               <button type="button" class="contact-copy-btn" id="btn-copy-email" data-testid="btn-copy-email" hidden disabled>Copy</button>
             </div>
+            <a class="contact-row" data-testid="contact-resume" href="./assets/Ilma-Cohadzic-Resume.pdf?v=48" target="_blank" rel="noopener noreferrer"><span class="contact-row-label">Resume / CV<span class="sr-only"> (opens in new tab)</span></span><span class="contact-row-detail">Download PDF</span></a>
+            <a class="contact-row" data-testid="contact-github" href="https://github.com/ilmych" target="_blank" rel="noopener noreferrer"><span class="contact-row-label">GitHub<span class="sr-only"> (opens in new tab)</span></span><span class="contact-row-detail">@ilmych · Public verifier source</span></a>
+            <a class="contact-row" data-testid="contact-substack" href="https://substack.com/@ilmacohadzictoprak" target="_blank" rel="noopener noreferrer"><span class="contact-row-label">Substack<span class="sr-only"> (opens in new tab)</span></span><span class="contact-row-detail">The Verification Layer</span></a>
             <a class="contact-row" data-testid="contact-linkedin" href="https://www.linkedin.com/in/ilma-cohadzic-toprak-509786259/" target="_blank" rel="noopener noreferrer"><span class="contact-row-label">LinkedIn<span class="sr-only"> (opens in new tab)</span></span><span class="contact-row-detail">Ilma Cohadzic Toprak</span></a>
             <a class="contact-row" data-testid="contact-x" href="https://x.com/ilmAI_" target="_blank" rel="noopener noreferrer"><span class="contact-row-label">X<span class="sr-only"> (opens in new tab)</span></span><span class="contact-row-detail">@ilmAI_</span></a>
-            <a class="contact-row" data-testid="contact-substack" href="https://substack.com/@ilmacohadzictoprak" target="_blank" rel="noopener noreferrer"><span class="contact-row-label">Substack<span class="sr-only"> (opens in new tab)</span></span><span class="contact-row-detail">The Verification Layer</span></a>
-            <a class="contact-row" data-testid="contact-github" href="https://github.com/ilmych" target="_blank" rel="noopener noreferrer"><span class="contact-row-label">GitHub<span class="sr-only"> (opens in new tab)</span></span><span class="contact-row-detail">@ilmych</span></a>
           </div>
           <p class="copy-status" id="copy-status" role="status" aria-live="polite"></p>
         </div>
@@ -274,6 +408,6 @@
     </div>
   </footer>
 
-  <script type="module" src="./src/main.js?v=47"></script>
+  <script type="module" src="./src/main.js?v=48"></script>
 </body>
 </html>

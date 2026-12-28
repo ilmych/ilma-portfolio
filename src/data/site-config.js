@@ -3,14 +3,18 @@
  */
 export const SITE_CONFIG = {
   displayName: 'Ilma Cohadzic',
+  roleTitle: 'Head of Incept and Courses',
   location: 'Remote (Europe / US hours)',
   email: 'cohadzic.ilma@gmail.com',
+  resumeUrl: './assets/Ilma-Cohadzic-Resume.pdf?v=48',
   linkedinUrl: 'https://www.linkedin.com/in/ilma-cohadzic-toprak-509786259/',
   xUrl: 'https://x.com/ilmAI_',
   xHandle: '@ilmAI_',
   substackUrl: 'https://substack.com/@ilmacohadzictoprak',
+  substackPublicationUrl: 'https://theverificationlayer.substack.com',
   substackName: 'The Verification Layer',
   githubUrl: 'https://github.com/ilmych',
+  repoUrl: 'https://github.com/ilmych/ilma-portfolio',
   githubHandle: '@ilmych',
   year: '2026',
 };
