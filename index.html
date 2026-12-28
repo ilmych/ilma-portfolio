@@ -4,32 +4,37 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Ilma Cohadzic</title>
-  <meta name="description" content="Head of Incept and Courses. Automated AI verification systems, deterministic QC engines, and production web applications built by Ilma Cohadzic.">
+  <meta name="description" content="Head of Incept and Courses at Trilogy. Automated AI verification systems, deterministic QC engines, and production web applications built by Ilma Cohadzic.">
   <meta property="og:title" content="Ilma Cohadzic: AI Verification Systems &amp; Exam Software">
-  <meta property="og:description" content="Automated AI verification pipelines (~1,700 tasks/night across 42 courses), live deterministic browser QC engine, and production web applications.">
+  <meta property="og:description" content="Head of Incept and Courses at Trilogy. Automated AI verification pipelines (~1,700 tasks/night across 42 courses), modular deterministic browser QC engine, and production web applications.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://ilmacohadzic.vercel.app/">
-  <meta property="og:image" content="https://ilmacohadzic.vercel.app/assets/og-card.png?v=48">
+  <meta property="og:image" content="https://ilmacohadzic.vercel.app/assets/og-card.png?v=49">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Ilma Cohadzic">
-  <meta name="twitter:description" content="Head of Incept and Courses. Automated AI verification systems, deterministic browser QC engine, and production web apps.">
-  <meta name="twitter:image" content="https://ilmacohadzic.vercel.app/assets/og-card.png?v=48">
+  <meta name="twitter:description" content="Head of Incept and Courses at Trilogy. Automated AI verification systems, deterministic browser QC engine, and production web apps.">
+  <meta name="twitter:image" content="https://ilmacohadzic.vercel.app/assets/og-card.png?v=49">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2313221c'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-family='system-ui,sans-serif' font-size='18' font-weight='700' fill='%23a6e3b8'%3EI%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700&family=DM+Sans:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=48">
+  <link rel="stylesheet" href="./styles.css?v=49">
   <script type="importmap">
     {
       "imports": {
-        "./src/data/site-config.js": "./src/data/site-config.js?v=48",
-        "./src/data/specimens.js": "./src/data/specimens.js?v=48",
-        "./src/engine/qc-engine.js": "./src/engine/qc-engine.js?v=48",
-        "./src/engine/hybrid-grader.js": "./src/engine/hybrid-grader.js?v=48",
-        "./src/ui/dom.js": "./src/ui/dom.js?v=48",
-        "./src/ui/visual-diagrams.js": "./src/ui/visual-diagrams.js?v=48",
-        "./src/ui/inspector.js": "./src/ui/inspector.js?v=48",
-        "./src/ui/apps-showcase.js": "./src/ui/apps-showcase.js?v=48"
+        "./src/data/site-config.js": "./src/data/site-config.js?v=49",
+        "./src/data/specimens.js": "./src/data/specimens.js?v=49",
+        "./src/engine/normalize.js": "./src/engine/normalize.js?v=49",
+        "./src/engine/quote-extraction.js": "./src/engine/quote-extraction.js?v=49",
+        "./src/engine/aho-corasick.js": "./src/engine/aho-corasick.js?v=49",
+        "./src/engine/checks.js": "./src/engine/checks.js?v=49",
+        "./src/engine/document-verifier.js": "./src/engine/document-verifier.js?v=49",
+        "./src/engine/qc-engine.js": "./src/engine/qc-engine.js?v=49",
+        "./src/engine/hybrid-grader.js": "./src/engine/hybrid-grader.js?v=49",
+        "./src/ui/dom.js": "./src/ui/dom.js?v=49",
+        "./src/ui/visual-diagrams.js": "./src/ui/visual-diagrams.js?v=49",
+        "./src/ui/inspector.js": "./src/ui/inspector.js?v=49",
+        "./src/ui/apps-showcase.js": "./src/ui/apps-showcase.js?v=49"
       }
     }
   </script>
@@ -37,7 +42,7 @@
 <body>
   <a class="skip-link" href="#main-content">Skip to content</a>
   <noscript>
-    <div class="noscript-banner">JavaScript is off. You can read the portfolio, architecture, previews, and notes below; enable JavaScript to run the live verifier and rule checker.</div>
+    <div class="noscript-banner">JavaScript is off. You can read the portfolio, architecture, previews, and notes below; enable JavaScript to run the live verifier, offline queue simulator, and rule checker.</div>
   </noscript>
 
   <header class="site-header" id="top">
@@ -59,18 +64,18 @@
     <section class="hero-band">
       <div class="wrap hero-grid">
         <div class="hero-main">
-          <p class="hero-eyebrow">Head of Incept and Courses · ~1,700 automated tasks/night across 42 courses</p>
+          <p class="hero-eyebrow">Head of Incept and Courses at Trilogy</p>
           <h1 class="hero-title">I taught high school. Now I lead AI verification systems and ship the apps.</h1>
           <p class="hero-p">
-            Models write fluent mistakes easily: wrong answers, misread charts, fabricated citations, and contradictory claims. I build automated checks and production software in EdTech using verification patterns that apply to any domain where fluent prose has no compiler.
+            At Trilogy, I lead Incept, our AI course-generation and automated verification team, and our exam and writing software across 42 courses (~1,700 automated tasks a night). I build deterministic pre-LLM gates, isolated model and visual checks, and resilient web apps using patterns that apply anywhere fluent prose has no compiler.
           </p>
           <div class="hero-actions">
             <a class="btn-primary-on-dark" id="hero-edit-cta" href="#inspector" data-open-tab="case-04-editable" data-focus-editor="true">See a sample question</a>
-            <a class="btn-outline-on-dark" href="#pipeline">How it runs in production</a>
+            <a class="btn-outline-on-dark" href="#inspector" data-open-tab="document-verifier">Verify a clinical or fintech doc</a>
           </div>
           <nav class="hero-contacts" id="hero-contacts" aria-label="Contact links">
             <a class="hero-contact-link" data-testid="hero-contact-email" href="mailto:cohadzic.ilma@gmail.com">Email</a>
-            <a class="hero-contact-link" data-testid="hero-contact-resume" href="./assets/Ilma-Cohadzic-Resume.pdf?v=48" target="_blank" rel="noopener noreferrer">Resume (PDF)<span class="sr-only"> (opens in new tab)</span></a>
+            <a class="hero-contact-link" data-testid="hero-contact-resume" href="./assets/Ilma-Cohadzic-Resume.pdf?v=49" target="_blank" rel="noopener noreferrer">Resume (PDF)<span class="sr-only"> (opens in new tab)</span></a>
             <a class="hero-contact-link" data-testid="hero-contact-github" href="https://github.com/ilmych" target="_blank" rel="noopener noreferrer">GitHub<span class="sr-only"> (opens in new tab)</span></a>
             <a class="hero-contact-link" data-testid="hero-contact-substack" href="https://substack.com/@ilmacohadzictoprak" target="_blank" rel="noopener noreferrer">Substack<span class="sr-only"> (opens in new tab)</span></a>
             <a class="hero-contact-link" data-testid="hero-contact-linkedin" href="https://www.linkedin.com/in/ilma-cohadzic-toprak-509786259/" target="_blank" rel="noopener noreferrer">LinkedIn<span class="sr-only"> (opens in new tab)</span></a>
@@ -101,6 +106,31 @@
           </noscript>
         </aside>
       </div>
+
+      <div class="wrap">
+        <dl class="hero-proof-strip" aria-label="Production scale and verification metrics">
+          <div class="proof-metric">
+            <dt class="proof-label">Production scope at Trilogy</dt>
+            <dd class="proof-value">42 courses</dd>
+            <dd class="proof-sub">Automated pipelines + learner apps</dd>
+          </div>
+          <div class="proof-metric">
+            <dt class="proof-label">Nightly automation</dt>
+            <dd class="proof-value">~1,700 tasks</dd>
+            <dd class="proof-sub">Generation, QC, and repair runs</dd>
+          </div>
+          <div class="proof-metric">
+            <dt class="proof-label">Severe pass rate (9 campaigns)</dt>
+            <dd class="proof-value">89.6% → 98.1%</dd>
+            <dd class="proof-sub">Measured across 2,978 audited items</dd>
+          </div>
+          <div class="proof-metric">
+            <dt class="proof-label">Layer 0 pre-screen</dt>
+            <dd class="proof-value">&lt; 10 ms · $0</dd>
+            <dd class="proof-sub">Linear O(n) gates (~47% judge savings)</dd>
+          </div>
+        </dl>
+      </div>
     </section>
 
     <section id="inspector" class="band band-paper">
@@ -109,11 +139,15 @@
           <h2 class="section-heading">QC checker</h2>
           <div class="section-lead-stack">
             <p class="section-lead" id="inspector-lead">
-              Nine deterministic checks for AI-generated content (structural and quote verification only; factual accuracy requires isolated model review). Enable JavaScript to edit fields, test a compliance policy preset, or attach a custom sibling item live in this tab.
+              Deterministic structural, quote, and negation checks for assessment items and arbitrary clinical, fintech, and legal documents (semantic accuracy requires isolated model review). Enable JavaScript to test live in this tab.
             </p>
             <p class="section-code-links">
-              <span>Source: </span>
-              <a class="inline-link" href="https://github.com/ilmych/ilma-portfolio/blob/main/src/engine/qc-engine.js" target="_blank" rel="noopener noreferrer">qc-engine.js<span class="sr-only"> (opens in new tab)</span></a>
+              <span>Modular ES source: </span>
+              <a class="inline-link" href="https://github.com/ilmych/ilma-portfolio/tree/main/src/engine" target="_blank" rel="noopener noreferrer">src/engine/<span class="sr-only"> (opens in new tab)</span></a>
+              <span aria-hidden="true"> · </span>
+              <a class="inline-link" href="https://github.com/ilmych/ilma-portfolio/blob/main/src/engine/document-verifier.js" target="_blank" rel="noopener noreferrer">document-verifier.js<span class="sr-only"> (opens in new tab)</span></a>
+              <span aria-hidden="true"> · </span>
+              <a class="inline-link" href="https://github.com/ilmych/ilma-portfolio/blob/main/src/engine/aho-corasick.js" target="_blank" rel="noopener noreferrer">aho-corasick.js<span class="sr-only"> (opens in new tab)</span></a>
               <span aria-hidden="true"> · </span>
               <a class="inline-link" href="https://github.com/ilmych/ilma-portfolio/blob/main/tests/qc-engine.test.js" target="_blank" rel="noopener noreferrer">tests<span class="sr-only"> (opens in new tab)</span></a>
             </p>
@@ -127,7 +161,7 @@
           <div class="static-fallback">
             <h3>Sample question (SCI-ENV-12)</h3>
             <p>Stem: Based on the passage, how did marsh nitrate levels change after seasonal wetland restoration?</p>
-            <p>With JavaScript enabled, editing any field runs nine local checks: required fields, duplicate options, length balance, unverified quotes, leaked placeholders, missing references, sibling conflicts, key drift, and duplicate or stock feedback.</p>
+            <p>With JavaScript enabled, you can edit this four-choice item or open the Document &amp; Claim tab to verify clinical discharge notes, fintech compliance memos, and legal MSA summaries against their source documents.</p>
           </div>
         </div>
       </div>
@@ -138,7 +172,7 @@
         <div class="section-head-grid">
           <h2 class="section-heading">How it runs in production</h2>
           <p class="section-lead">
-            Five separated verification stages running across 42 courses (~1,700 automated tasks a night). Every stage boundary exists because an earlier production failure slipped past without it.
+            Five separated verification stages running at Trilogy across 42 courses (~1,700 automated tasks a night). Every stage boundary exists because an earlier production failure slipped past without it.
           </p>
         </div>
 
@@ -146,14 +180,14 @@
           <li class="pipeline-card">
             <span class="pipeline-step">01 · Input readiness</span>
             <h3 class="pipeline-title">Check the input before judging the output</h3>
-            <p class="pipeline-rule">Verify the exact source text, image, and rubric the user sees. Missing inputs stay unresolved and never pass or fail.</p>
-            <p class="pipeline-receipt"><strong>Measured receipt:</strong> A null-stimulus bug stripped passages from 329 of 403 items in one unit while automated review blamed the items. Missing input now halts before evaluation.</p>
+            <p class="pipeline-rule">Assemble and verify the exact source text, image, and rubric the user sees before generation or evaluation runs. Missing inputs stay unresolved and never pass or fail.</p>
+            <p class="pipeline-receipt"><strong>Measured receipt:</strong> A null-stimulus bug stripped passages from 329 of 403 items while automated review blamed the items. Separating source-stimulus assembly from generation lifted Reading yield from 25% to 94.5% and Rhetoric from 37% to 92.8%.</p>
           </li>
 
           <li class="pipeline-card">
             <span class="pipeline-step">02 · Deterministic code gates</span>
             <h3 class="pipeline-title">Block structural and citation defects at $0</h3>
-            <p class="pipeline-rule">Schema contracts, duplicate detection, length cues, verbatim quote matching, placeholders, and reference checks run in under 10 ms before any model call.</p>
+            <p class="pipeline-rule">Schema contracts, duplicate detection, length cues, negation-aware verbatim quote matching, placeholders, and reference checks run in under 10 ms before any model call.</p>
             <p class="pipeline-receipt"><strong>Measured receipt:</strong> Pre-screening cut downstream judge spend by ~47% in trials. A deterministic aligner checked 23 passages (984 questions, 4,237 citations) in under 4 seconds with zero model calls.</p>
           </li>
 
@@ -175,42 +209,63 @@
             <span class="pipeline-step">05 · Live surface readback</span>
             <h3 class="pipeline-title">Verify what users actually receive</h3>
             <p class="pipeline-rule">Publishers ship only content-hashed verified versions. Post-publish readback fetches served records by ID and walks the rendered UI.</p>
-            <p class="pipeline-receipt"><strong>Measured receipt:</strong> Separating source-stimulus assembly from generation lifted Reading yield from 25% to 94.5% and Rhetoric from 37% to 92.8%.</p>
+            <p class="pipeline-receipt"><strong>Measured receipt:</strong> Post-publish readback across 20 GET-verified live records caught a dashboard score-resolver mismatch where the learner view displayed a different score than the row written to storage.</p>
           </li>
         </ol>
+
+        <div class="calibration-panel" id="calibration-discipline">
+          <div class="calibration-head">
+            <span class="mono-label">Calibration &amp; regression discipline</span>
+            <p class="calibration-sub">How gates stay honest before and after rollout.</p>
+          </div>
+          <div class="calibration-grid">
+            <div class="calibration-item">
+              <h3 class="calibration-title">Held-out calibration sets</h3>
+              <p>Every new model gate is tested against 20 to 50 known-good official items plus 10 to 15 real historical failures before touching production traffic.</p>
+            </div>
+            <div class="calibration-item">
+              <h3 class="calibration-title">Separate good and bad rates</h3>
+              <p>Good-acceptance and bad-rejection rates are logged separately, never blended into one score, so a strict gate cannot pass by rejecting everything.</p>
+            </div>
+            <div class="calibration-item">
+              <h3 class="calibration-title">Content-hashed locks + CI</h3>
+              <p>Prompt and schema hashes exit non-zero on silent weakening. Public deterministic checks run in GitHub Actions on every push (<code>node --test</code>).</p>
+            </div>
+          </div>
+        </div>
 
         <div class="transfer-panel">
           <div class="transfer-head">
             <h3 class="transfer-title">Same verification architecture outside EdTech</h3>
-            <p class="transfer-sub">The demos above come from real assessment banks; the underlying verification primitives map directly to regulated and enterprise AI workflows.</p>
+            <p class="transfer-sub">The engine ships in EdTech at Trilogy; the same deterministic and isolated-checker primitives verify regulated prose in healthcare, fintech, and legal workflows (test all three live in the <a class="inline-link" href="#inspector" data-open-tab="document-verifier">Document &amp; Claim tab</a>).</p>
           </div>
           <div class="transfer-grid">
             <div class="transfer-row">
-              <span class="transfer-from">Source citation grounding (DET-04)</span>
-              <span class="transfer-to">Verifying policy, contract, clinical-note, and RAG citations against exact source spans before display</span>
+              <span class="transfer-from">Negation-aware citation grounding</span>
+              <span class="transfer-to">Verifying discharge orders, compliance policies, and MSA clauses so truncated quotes ("co-administer" vs. "Do not co-administer") fail deterministically</span>
             </div>
             <div class="transfer-row">
-              <span class="transfer-from">Cross-item contradiction check (DET-07)</span>
-              <span class="transfer-to">Catching conflicting compliance rulings or legal summaries generated from the same underlying clause</span>
+              <span class="transfer-from">Cross-item contradiction check</span>
+              <span class="transfer-to">Catching conflicting numeric obligations ("7 years" vs. "3 years") or polarity flips across sibling answers citing the same source clause</span>
             </div>
             <div class="transfer-row">
               <span class="transfer-from">Pixel-first visual verification</span>
-              <span class="transfer-to">Auditing financial charts, lab plots, and technical diagrams where text-only judges hallucinate agreement</span>
+              <span class="transfer-to">Auditing financial charts, clinical plots, and engineering diagrams where text-only judges hallucinate agreement</span>
             </div>
             <div class="transfer-row">
               <span class="transfer-from">Hybrid deterministic + model routing</span>
-              <span class="transfer-to">Zero-cost, sub-millisecond rule checks for known patterns with structured escalation for edge cases</span>
+              <span class="transfer-to">Zero-cost, sub-millisecond rule checks for known patterns with structured escalation for unfamiliar edge cases</span>
             </div>
           </div>
           <div class="code-proof-bar">
             <span class="code-proof-label">Inspect the public code:</span>
             <a class="inline-link" href="https://github.com/ilmych/ilma-portfolio" target="_blank" rel="noopener noreferrer">ilmych/ilma-portfolio<span class="sr-only"> (opens in new tab)</span></a>
             <span aria-hidden="true"> · </span>
-            <a class="inline-link" href="https://github.com/ilmych/ilma-portfolio/blob/main/src/engine/qc-engine.js" target="_blank" rel="noopener noreferrer">qc-engine.js (linear Aho-Corasick matcher)<span class="sr-only"> (opens in new tab)</span></a>
+            <a class="inline-link" href="https://github.com/ilmych/ilma-portfolio/tree/main/src/engine" target="_blank" rel="noopener noreferrer">src/engine/ (6 focused modules)<span class="sr-only"> (opens in new tab)</span></a>
             <span aria-hidden="true"> · </span>
             <a class="inline-link" href="https://github.com/ilmych/ilma-portfolio/blob/main/src/engine/hybrid-grader.js" target="_blank" rel="noopener noreferrer">hybrid-grader.js<span class="sr-only"> (opens in new tab)</span></a>
             <span aria-hidden="true"> · </span>
-            <a class="inline-link" href="https://github.com/ilmych/ilma-portfolio/blob/main/tests/qc-engine.test.js" target="_blank" rel="noopener noreferrer">tests/qc-engine.test.js<span class="sr-only"> (opens in new tab)</span></a>
+            <a class="inline-link" href="https://github.com/ilmych/ilma-portfolio/actions" target="_blank" rel="noopener noreferrer">GitHub Actions CI<span class="sr-only"> (opens in new tab)</span></a>
           </div>
         </div>
       </div>
@@ -221,7 +276,7 @@
         <div class="section-head-grid">
           <h2 class="section-heading">Apps</h2>
           <p class="section-lead">
-            Two production web apps and one reading prototype built end to end. Previews use real app styles with synthetic sample data.
+            Two production web apps built at Trilogy and one adaptive reading prototype built end to end. Previews use real app layouts with synthetic sample data; both production apps include live interactive simulations below.
           </p>
         </div>
 
@@ -230,24 +285,32 @@
             <div class="app-copy">
               <div class="app-head-row">
                 <h3 class="app-title">Timed exams</h3>
-                <span class="app-stack">Production · Node 22, SQLite, Docker</span>
+                <span class="app-stack">Production · Node 22, SQLite WAL, Docker</span>
               </div>
               <p class="app-summary">
-                The server keeps time. If Wi-Fi drops, the app queues answers and waits for the server to save them before submitting.
+                The server keeps time. If Wi-Fi drops, the app queues answers locally with idempotency keys and blocks submission until the server confirms every write.
               </p>
             </div>
             <figure class="app-shot-figure">
-              <a class="app-shot-link" href="./assets/appshot-timed-exam.png?v=48" target="_blank" rel="noopener noreferrer" aria-label="Open full-size preview for Timed exams (opens in new tab)">
-                <img class="app-shot-img" src="./assets/appshot-timed-exam.png?v=48" alt="Timed exams screen showing a split reading passage and question workspace, server timer at 26:14, eliminated choice D, and Q14 queued locally while reconnecting" width="680" height="390" decoding="async">
+              <a class="app-shot-link" href="./assets/appshot-timed-exam.png?v=49" target="_blank" rel="noopener noreferrer" aria-label="Open full-size preview for Timed exams (opens in new tab)">
+                <img class="app-shot-img" src="./assets/appshot-timed-exam.png?v=49" alt="Timed exams screen showing a split reading passage and question workspace, server timer at 26:14, eliminated choice D, and Q14 queued locally while reconnecting" width="680" height="390" decoding="async">
               </a>
               <figcaption class="app-shot-caption">
                 <span>Split reading view with server timer (26:14) and Q14 queued locally while reconnecting.</span>
-                <a class="shot-open-link" href="./assets/appshot-timed-exam.png?v=48" target="_blank" rel="noopener noreferrer">Full-size preview<span class="sr-only"> (opens in new tab)</span></a>
+                <a class="shot-open-link" href="./assets/appshot-timed-exam.png?v=49" target="_blank" rel="noopener noreferrer">Full-size preview<span class="sr-only"> (opens in new tab)</span></a>
               </figcaption>
             </figure>
-            <p class="app-detail app-detail-wide">
-              Closes idle sessions automatically and adjusts module deadlines when students switch cohorts.
-            </p>
+            <div id="timed-exam-sim-mount">
+              <div class="static-fallback">
+                <p>Interactive offline-queue and reconnect simulator requires JavaScript.</p>
+              </div>
+            </div>
+            <details class="arch-notes">
+              <summary>Architecture &amp; production notes</summary>
+              <p>
+                Built as a single-writer Node 22 + SQLite WAL container behind a reverse proxy for predictable school-day bursts (hundreds of concurrent exam sessions without database lock storms). Every answer mutation carries a client-generated idempotency key so retries after Wi-Fi drops never duplicate writes, and an idle-session reaper closes abandoned runs while cohort switches automatically recompute module deadlines.
+              </p>
+            </details>
           </article>
 
           <article class="app-entry app-entry-split" id="app-hybrid-runtime">
@@ -255,22 +318,22 @@
               <div class="app-copy">
                 <div class="app-head-row">
                   <h3 class="app-title">Writing practice</h3>
-                  <span class="app-stack">Production · Node 22, built-in node:sqlite, no npm packages</span>
+                  <span class="app-stack">Production · Node 22, built-in node:sqlite, zero npm deps</span>
                 </div>
                 <p class="app-summary">
-                  I wrote rules for the mistakes I could predict. Other rewrites go to a model in production.
+                  I wrote deterministic rules for the sentence errors I could predict. Unfamiliar rewrites escalate to an isolated model grader in production.
                 </p>
                 <p class="app-detail">
                   Curriculum authors drop JSON lesson packs into the repo and run a local schema check before merging, without waiting on engineering.
                 </p>
               </div>
               <figure class="app-shot-figure">
-                <a class="app-shot-link" href="./assets/appshot-hybrid-language.png?v=48" target="_blank" rel="noopener noreferrer" aria-label="Open full-size preview for Writing practice (opens in new tab)">
-                  <img class="app-shot-img" src="./assets/appshot-hybrid-language.png?v=48" alt="Writing practice screen showing the greenhouse fans comma-splice prompt, a semicolon revision graded locally, and an open Look back reference drawer" width="680" height="390" decoding="async">
+                <a class="app-shot-link" href="./assets/appshot-hybrid-language.png?v=49" target="_blank" rel="noopener noreferrer" aria-label="Open full-size preview for Writing practice (opens in new tab)">
+                  <img class="app-shot-img" src="./assets/appshot-hybrid-language.png?v=49" alt="Writing practice screen showing the greenhouse fans comma-splice prompt, a semicolon revision graded locally, and an open Look back reference drawer" width="680" height="390" decoding="async">
                 </a>
                 <figcaption class="app-shot-caption">
                   <span>Comma-splice revision editor with local feedback and open reference notes.</span>
-                  <a class="shot-open-link" href="./assets/appshot-hybrid-language.png?v=48" target="_blank" rel="noopener noreferrer">Full-size preview<span class="sr-only"> (opens in new tab)</span></a>
+                  <a class="shot-open-link" href="./assets/appshot-hybrid-language.png?v=49" target="_blank" rel="noopener noreferrer">Full-size preview<span class="sr-only"> (opens in new tab)</span></a>
                 </figcaption>
               </figure>
             </div>
@@ -279,6 +342,12 @@
                 <p>Interactive comma-splice rule checker ("The greenhouse fans stalled at noon, the seedlings wilted within an hour.") requires JavaScript.</p>
               </div>
             </div>
+            <details class="arch-notes">
+              <summary>Architecture &amp; production notes</summary>
+              <p>
+                The browser widget above isolates one comma-splice prompt so you can inspect the exact rule codes and escalation payload. In production, the runtime loads author-owned JSON lesson packs defining clause boundaries, target conjunction sets, and misconception matchers per skill, grading deterministic matches at $0 in under 2 ms and forwarding only novel rewrites to a structured model check.
+              </p>
+            </details>
           </article>
 
           <article class="app-entry app-entry-reverse" id="app-dual-graph">
@@ -296,12 +365,12 @@
                 </p>
               </div>
               <figure class="app-shot-figure">
-                <a class="app-shot-link" href="./assets/appshot-dual-graph.png?v=48" target="_blank" rel="noopener noreferrer" aria-label="Open full-size preview for Adaptive reading prototype (opens in new tab)">
-                  <img class="app-shot-img" src="./assets/appshot-dual-graph.png?v=48" alt="Adaptive reading prototype showing Lesson 3 of 5 Storm Surge Buffers on the left and a matching 5-lesson pathway (Lessons 1 to 5) with 2 of 5 read and Lesson 3 in progress on the right" width="680" height="390" decoding="async">
+                <a class="app-shot-link" href="./assets/appshot-dual-graph.png?v=49" target="_blank" rel="noopener noreferrer" aria-label="Open full-size preview for Adaptive reading prototype (opens in new tab)">
+                  <img class="app-shot-img" src="./assets/appshot-dual-graph.png?v=49" alt="Adaptive reading prototype showing Lesson 3 of 5 Storm Surge Buffers on the left and a matching 5-lesson pathway (Lessons 1 to 5) with 2 of 5 read and Lesson 3 in progress on the right" width="680" height="390" decoding="async">
                 </a>
                 <figcaption class="app-shot-caption">
                   <span>Lesson 3 (Storm Surge Buffers) with 5-lesson path and look-back.</span>
-                  <a class="shot-open-link" href="./assets/appshot-dual-graph.png?v=48" target="_blank" rel="noopener noreferrer">Full-size preview<span class="sr-only"> (opens in new tab)</span></a>
+                  <a class="shot-open-link" href="./assets/appshot-dual-graph.png?v=49" target="_blank" rel="noopener noreferrer">Full-size preview<span class="sr-only"> (opens in new tab)</span></a>
                 </figcaption>
               </figure>
             </div>
@@ -333,7 +402,7 @@
               A <a class="inline-link" href="https://www.sciencedirect.com/science/article/pii/S294988212500091X" target="_blank" rel="noopener noreferrer">2025 study from Georgetown researchers<span class="sr-only"> (opens in new tab)</span></a> (Moon, Green, and Kushlev, <em>Computers in Human Behavior Reports</em>, 2025) measured how much new idea diversity each additional essay adds to a shared pool. Human writers kept widening the pool as it grew; GPT-4 essays converged toward the same ideas even when each essay read fine on its own.
             </p>
             <p>
-              I run about 1,700 generation tasks a night across 42 courses. My production gates check one item at a time for accuracy, citations, and formatting, so a bank can still collapse onto one template while every item passes. The <a class="inline-link" href="#inspector" data-open-tab="case-05-monoculture">bank-drift demo above</a> checks repeated wording on a small pool; bank-wide diversity gating is still work in progress and not yet running in production.
+              I run about 1,700 generation tasks a night across 42 courses at Trilogy. My production gates check one item at a time for accuracy, citations, and formatting, so a bank can still collapse onto one template while every item passes. The <a class="inline-link" href="#inspector" data-open-tab="case-05-monoculture">bank-drift demo above</a> checks repeated wording on a small pool; bank-wide diversity gating is still work in progress and not yet running in production.
             </p>
           </article>
         </div>
@@ -370,14 +439,20 @@
         <div class="about-copy">
           <h2 class="about-heading">About and contact</h2>
           <p class="about-p">
-            I am <strong>Head of Incept and Courses</strong>, leading AI content generation, automated verification pipelines, and assessment web applications across 42 courses (~1,700 automated tasks a night).
+            I am <strong>Head of Incept and Courses at Trilogy</strong>. Incept is Trilogy’s AI course-generation and automated verification engineering team; I lead the generation pipelines, deterministic and model-based QC systems, and learner-facing exam and writing apps across 42 courses (~1,700 automated tasks a night).
           </p>
           <p class="about-p">
-            I began as a high school teacher before moving into curriculum research (2022), AI learning systems (2024), and leading production verification and course engineering (2026). My work sits where product engineering meets evaluation: deterministic pre-LLM gates, isolated model and visual checks, and resilient user-facing software.
+            My day-to-day job spans verification architecture, production engineering, and release gating: deciding which defects code must block at $0, calibrating isolated model and pixel judges against held-out failures, shipping resilient Node and Python web software, and auditing live published surfaces.
           </p>
           <p class="about-p">
             I work remotely across European and US hours and am open to Lead, Staff, and Head-level Applied AI, Evaluation Systems, and AI Product Engineering roles inside EdTech or any domain where fluent AI errors cannot ship unchecked.
           </p>
+          <ol class="career-timeline" aria-label="Career background">
+            <li><span class="timeline-year">2026</span><span class="timeline-role">Head of Incept and Courses, Trilogy</span></li>
+            <li><span class="timeline-year">2024</span><span class="timeline-role">AI Learning &amp; Verification Systems, Trilogy</span></li>
+            <li><span class="timeline-year">2022</span><span class="timeline-role">Curriculum &amp; Assessment Research</span></li>
+            <li><span class="timeline-year">Prior</span><span class="timeline-role">High School Classroom Teacher</span></li>
+          </ol>
         </div>
 
         <div class="contacts-panel">
@@ -389,8 +464,8 @@
               </a>
               <button type="button" class="contact-copy-btn" id="btn-copy-email" data-testid="btn-copy-email" hidden disabled>Copy</button>
             </div>
-            <a class="contact-row" data-testid="contact-resume" href="./assets/Ilma-Cohadzic-Resume.pdf?v=48" target="_blank" rel="noopener noreferrer"><span class="contact-row-label">Resume / CV<span class="sr-only"> (opens in new tab)</span></span><span class="contact-row-detail">Download PDF</span></a>
-            <a class="contact-row" data-testid="contact-github" href="https://github.com/ilmych" target="_blank" rel="noopener noreferrer"><span class="contact-row-label">GitHub<span class="sr-only"> (opens in new tab)</span></span><span class="contact-row-detail">@ilmych · Public verifier source</span></a>
+            <a class="contact-row" data-testid="contact-resume" href="./assets/Ilma-Cohadzic-Resume.pdf?v=49" target="_blank" rel="noopener noreferrer"><span class="contact-row-label">Resume / CV<span class="sr-only"> (opens in new tab)</span></span><span class="contact-row-detail">Download PDF</span></a>
+            <a class="contact-row" data-testid="contact-github" href="https://github.com/ilmych" target="_blank" rel="noopener noreferrer"><span class="contact-row-label">GitHub<span class="sr-only"> (opens in new tab)</span></span><span class="contact-row-detail">@ilmych · Public modular verifier</span></a>
             <a class="contact-row" data-testid="contact-substack" href="https://substack.com/@ilmacohadzictoprak" target="_blank" rel="noopener noreferrer"><span class="contact-row-label">Substack<span class="sr-only"> (opens in new tab)</span></span><span class="contact-row-detail">The Verification Layer</span></a>
             <a class="contact-row" data-testid="contact-linkedin" href="https://www.linkedin.com/in/ilma-cohadzic-toprak-509786259/" target="_blank" rel="noopener noreferrer"><span class="contact-row-label">LinkedIn<span class="sr-only"> (opens in new tab)</span></span><span class="contact-row-detail">Ilma Cohadzic Toprak</span></a>
             <a class="contact-row" data-testid="contact-x" href="https://x.com/ilmAI_" target="_blank" rel="noopener noreferrer"><span class="contact-row-label">X<span class="sr-only"> (opens in new tab)</span></span><span class="contact-row-detail">@ilmAI_</span></a>
@@ -403,11 +478,11 @@
 
   <footer class="site-footer">
     <div class="wrap footer-inner">
-      <span id="footer-left">Ilma Cohadzic, 2026</span>
+      <span id="footer-left">Ilma Cohadzic · Head of Incept and Courses at Trilogy · 2026</span>
       <a class="footer-top" href="#top">Back to top</a>
     </div>
   </footer>
 
-  <script type="module" src="./src/main.js?v=48"></script>
+  <script type="module" src="./src/main.js?v=49"></script>
 </body>
 </html>

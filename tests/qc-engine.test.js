@@ -5,13 +5,16 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
+  DOCUMENT_VERIFIER_PRESETS,
   runDeterministicAudit,
   analyzePoolDiversity,
   extractQuotedSpans,
   extractAssertedOptionLetters,
+  extractNegatedOptionLetters,
   normalizeText,
   normalizeCitationText,
   verifyCitationMatch,
+  verifyDocumentClaims,
   normalizeOptionForEquality,
 } from '../src/engine/qc-engine.js';
 import {
@@ -1437,7 +1440,139 @@ test('Importmap ?v= token parity, derived chart data, static HTML content, JS-of
   assert.ok(html.includes('https://theverificationlayer.substack.com/p/an-agents-final-message-leaves-out'));
 });
 
-test('Voice, zero em-dash, safe-DOM, zero AI-process comment residue, and local confidentiality denylist hold', () => {
+test('R2 adversarial regressions: negation-truncated quotes, key negation, unit spacing, numeric sibling conflicts, and export metadata', () => {
+  const base = SANDBOX_TEMPLATES.clean.item;
+  const run = (overrides) =>
+    runDeterministicAudit({
+      ...base,
+      ...overrides,
+      options: { ...base.options, ...(overrides.options || {}) },
+      feedback: { ...base.feedback, ...(overrides.feedback || {}) },
+    });
+
+  // DET-02: unit spacing and leading-zero decimal folding while preserving SI case
+  assert.equal(run({ options: { A: '5 mg', B: '5mg', C: '10 mg', D: '15 mg' } }).checks.find((c) => c.id === 'DET-02').status, 'fail');
+  assert.equal(run({ options: { A: '.5', B: '0.5', C: '1.5', D: '2.5' } }).checks.find((c) => c.id === 'DET-02').status, 'fail');
+  assert.equal(run({ options: { A: '5 m', B: '5 M', C: '10 m', D: '15 m' } }).checks.find((c) => c.id === 'DET-02').status, 'pass');
+  assert.equal(run({ options: { A: '5 mg', B: '5 Mg', C: '10 mg', D: '15 mg' } }).checks.find((c) => c.id === 'DET-02').status, 'pass');
+
+  // DET-04: negation-truncated verbatim quotes fail; full negated quotes pass; clinical/legal attribution recognized
+  const negTrunc = run({
+    passage: 'Discharge Orders: Do not co-administer apixaban with ketoconazole.',
+    rationale: 'Choice A is correct. The discharge note states "co-administer apixaban with ketoconazole."',
+  }).checks.find((c) => c.id === 'DET-04');
+  assert.equal(negTrunc.status, 'fail');
+  assert.match(negTrunc.summary, /negation/i);
+
+  const negFull = run({
+    passage: 'Discharge Orders: Do not co-administer apixaban with ketoconazole.',
+    rationale: 'Choice A is correct. The discharge note states "Do not co-administer apixaban with ketoconazole."',
+  }).checks.find((c) => c.id === 'DET-04');
+  assert.equal(negFull.status, 'pass');
+
+  const asDoc = run({
+    passage: 'Total reserves stood at $4.2 million in Q3.',
+    rationale: 'Choice A is correct. As documented: "$9.9 million in Q3."',
+  }).checks.find((c) => c.id === 'DET-04');
+  assert.equal(asDoc.status, 'fail');
+
+  // DET-05: bare TODO, lowercase todo:, TKTK, and ???
+  for (const leak of ['TODO', 'todo: check', 'TKTK', '???']) {
+    assert.equal(
+      run({ rationale: `Choice A is correct. ${leak}` }).checks.find((c) => c.id === 'DET-05').status,
+      'fail',
+      `DET-05 should catch ${leak}`
+    );
+  }
+
+  // DET-06: "Under the policy excerpt" with missing passage
+  assert.equal(
+    run({
+      passage: '',
+      stem: 'Under the policy excerpt, within how many business days must a Tier-2 dispute exceeding $10,000 be escalated to Compliance?',
+    }).checks.find((c) => c.id === 'DET-06').status,
+    'fail'
+  );
+
+  // DET-07: complementary stems pass; numeric obligation conflict fails
+  const compPass = run({
+    stem: 'Which country ranked first in rail mileage?',
+    correctKey: 'A',
+    options: { A: 'Britain ranked first', B: 'France ranked first', C: 'Spain ranked first', D: 'Italy ranked first' },
+    rationale: 'Choice A is correct. The passage notes "Britain led Europe while France ranked second in rail mileage."',
+    siblings: [
+      {
+        id: 'SIB-COMP',
+        stem: 'Which country ranked below Britain in rail mileage?',
+        correctKey: 'B',
+        options: { A: 'Britain ranked first', B: 'France ranked second', C: 'Spain ranked third', D: 'Italy ranked fourth' },
+        rationale: 'Choice B is correct. The passage notes "Britain led Europe while France ranked second in rail mileage."',
+      },
+    ],
+  }).checks.find((c) => c.id === 'DET-07');
+  assert.equal(compPass.status, 'pass');
+
+  const numFail = run({
+    stem: 'Under Section 4.2, how long must audit records be retained?',
+    correctKey: 'A',
+    options: {
+      A: 'For 7 years under Section 4.2',
+      B: 'For 1 year under Section 4.2',
+      C: 'For 6 months under Section 4.2',
+      D: 'For 10 days under Section 4.2',
+    },
+    rationale: 'Choice A is correct. The policy states "audit records must be retained under Section 4.2."',
+    siblings: [
+      {
+        id: 'SIB-NUM',
+        stem: 'Under Section 4.2, what is the retention period for audit records?',
+        correctKey: 'A',
+        options: {
+          A: 'For 3 years under Section 4.2',
+          B: 'For 1 year under Section 4.2',
+          C: 'For 6 months under Section 4.2',
+          D: 'For 10 days under Section 4.2',
+        },
+        rationale: 'Choice A is correct. The policy states "audit records must be retained under Section 4.2."',
+      },
+    ],
+  }).checks.find((c) => c.id === 'DET-07');
+  assert.equal(numFail.status, 'fail');
+
+  // DET-08: explicit key negation & lowercase assertions
+  assert.equal(extractNegatedOptionLetters('Choice A is incorrect.')[0].letter, 'A');
+  assert.equal(run({ correctKey: 'A', rationale: 'Choice A is incorrect.' }).checks.find((c) => c.id === 'DET-08').status, 'fail');
+  assert.equal(run({ correctKey: 'B', rationale: 'Option B is wrong because the dates differ.' }).checks.find((c) => c.id === 'DET-08').status, 'fail');
+  assert.equal(run({ correctKey: 'A', rationale: 'Therefore, choice c is correct.' }).checks.find((c) => c.id === 'DET-08').status, 'fail');
+  assert.equal(run({ correctKey: 'A', rationale: 'Because of the timeline, (c) best fits.' }).checks.find((c) => c.id === 'DET-08').status, 'fail');
+  assert.equal(run({ correctKey: 'A', rationale: 'Choice C is actually supported by the evidence.' }).checks.find((c) => c.id === 'DET-08').status, 'fail');
+  assert.equal(run({ correctKey: 'B', rationale: 'Choice A is incorrect. Choice B is correct.' }).checks.find((c) => c.id === 'DET-08').status, 'pass');
+
+  // Export honesty metadata
+  const exported = runDeterministicAudit(base, { bypassCache: true });
+  assert.equal(exported.scope, 'structural_and_quote_only');
+  assert.equal(exported.semanticAccuracyVerified, false);
+  assert.equal(exported.cacheHit, false);
+});
+
+test('Non-MCQ Document & Claim Verifier catches negation-truncated quotes, numeric drift, and placeholders across domains', () => {
+  for (const preset of Object.values(DOCUMENT_VERIFIER_PRESETS)) {
+    const broken = verifyDocumentClaims(preset.source, preset.draft);
+    assert.equal(broken.verdict, 'fail', `${preset.id} broken draft should fail`);
+    assert.equal(broken.scope, 'structural_and_quote_only');
+    assert.equal(broken.semanticAccuracyVerified, false);
+    assert.equal(broken.checks.find((c) => c.id === 'DOC-01').status, 'fail', `${preset.id} broken draft should fail DOC-01`);
+    assert.equal(broken.checks.find((c) => c.id === 'DOC-02').status, 'fail', `${preset.id} broken draft should fail DOC-02`);
+
+    const fixed = verifyDocumentClaims(preset.source, preset.fixedDraft);
+    assert.equal(fixed.verdict, 'pass', `${preset.id} fixed draft should pass: ${JSON.stringify(fixed.checks)}`);
+    assert.equal(fixed.failedCount, 0);
+  }
+  const clinicalBroken = verifyDocumentClaims(DOCUMENT_VERIFIER_PRESETS.clinical.source, DOCUMENT_VERIFIER_PRESETS.clinical.draft);
+  assert.equal(clinicalBroken.checks.find((c) => c.id === 'DOC-03').status, 'fail');
+});
+
+test('Public copy hygiene, safe-DOM, and privacy checks', () => {
   for (const field of ['email', 'linkedinUrl', 'xUrl', 'substackUrl', 'githubUrl']) {
     assert.ok(SITE_CONFIG[field]);
   }
@@ -1458,6 +1593,11 @@ test('Voice, zero em-dash, safe-DOM, zero AI-process comment residue, and local 
     path.join(ROOT, 'README.md'),
     path.join(ROOT, 'src/data/site-config.js'),
     path.join(ROOT, 'src/data/specimens.js'),
+    path.join(ROOT, 'src/engine/normalize.js'),
+    path.join(ROOT, 'src/engine/quote-extraction.js'),
+    path.join(ROOT, 'src/engine/aho-corasick.js'),
+    path.join(ROOT, 'src/engine/checks.js'),
+    path.join(ROOT, 'src/engine/document-verifier.js'),
     path.join(ROOT, 'src/engine/qc-engine.js'),
     path.join(ROOT, 'src/engine/hybrid-grader.js'),
     path.join(ROOT, 'src/ui/dom.js'),

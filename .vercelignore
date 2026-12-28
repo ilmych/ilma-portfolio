@@ -4,5 +4,6 @@ serve.py
 package.json
 README.md
 .git/
+.github/
 .gitignore
 .vercel/

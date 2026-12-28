@@ -3,7 +3,7 @@ import { ENZYME_TRIALS, HERO_CHART_CASE, getEnzymeChartSummary } from './data/sp
 import { clear, el } from './ui/dom.js';
 import { renderEnzymeTrialChart } from './ui/visual-diagrams.js';
 import { mountInspector } from './ui/inspector.js';
-import { mountHybridGrader } from './ui/apps-showcase.js';
+import { mountHybridGrader, mountTimedExamSim } from './ui/apps-showcase.js';
 
 function mountHeroChart(root) {
   if (!root) return;
@@ -186,7 +186,7 @@ function wireTabLinks(inspectorApi) {
   const inspectorLead = document.getElementById('inspector-lead');
   if (inspectorLead) {
     inspectorLead.textContent =
-      'Nine local structural & quote checks (semantic truth needs model review). Chart and blind solve are scripted.';
+      'Local structural, quote, and negation checks for exam items and general clinical/fintech/legal documents (semantic truth needs model review). Chart and blind solve are scripted.';
   }
   if (!inspectorApi?.selectTab) return;
 
@@ -221,6 +221,7 @@ function init() {
   const inspectorApi = safeMount('inspector', () =>
     mountInspector(document.getElementById('specimen-tabs'), document.getElementById('inspector-stage'))
   );
+  safeMount('timed-exam-sim', () => mountTimedExamSim(document.getElementById('timed-exam-sim-mount')));
   safeMount('hybrid-grader', () => mountHybridGrader(document.getElementById('hybrid-grader-mount')));
   safeMount('copy-email', wireCopyEmail);
   safeMount('tab-links', () => wireTabLinks(inspectorApi));

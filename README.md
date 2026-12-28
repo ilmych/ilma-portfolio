@@ -2,32 +2,33 @@
 
 Live site: **https://ilmacohadzic.vercel.app**
 
+Role: **Head of Incept and Courses at Trilogy** (leading Incept, Trilogy's AI course-generation and automated verification team, plus exam and writing software across 42 courses and ~1,700 automated tasks/night).
+
 Writing: **[The Verification Layer](https://theverificationlayer.substack.com)**
 
-Zero-dependency static site and browser-side deterministic verification engine built to demonstrate automated quality gates for AI-generated content.
+Zero-dependency static site and modular browser-side deterministic verification engine built to demonstrate automated quality gates for AI-generated content across EdTech, clinical, fintech, and legal prose.
 
 ## What Is In This Repository
 
-- **[`src/engine/qc-engine.js`](./src/engine/qc-engine.js)**: Deterministic verification engine (`DET-01` to `DET-09`) plus pool-level wording diversity analysis (`analyzePoolDiversity`). Includes a strict linear-time `O(n)` Aho-Corasick citation matcher (`verifyCitationMatch` / `evaluateCitationsBatch`) with signed-number, SI-unit, and ISO-currency boundary protection, cross-item contradiction detection (`DET-07`), and rationale-key alignment extraction (`DET-08`).
-- **[`src/engine/hybrid-grader.js`](./src/engine/hybrid-grader.js)**: Deterministic grammar rule checker for comma-splice revisions that grades known valid fixes and misconceptions locally and emits a structured model-review escalation payload for unfamiliar phrasings (no live API calls from the browser).
-- **[`tests/qc-engine.test.js`](./tests/qc-engine.test.js)**: Automated Node test suite covering all 9 deterministic checks, cross-domain attribution probes, adversarial linear-time scaling (`O(n)` across 1D and 2D passage × quote inputs), hybrid grader routing, safe-DOM enforcement, and static/JS asset parity.
-- **[`src/ui/`](./src/ui/)**: Safe-DOM UI modules (zero `innerHTML`, `outerHTML`, `insertAdjacentHTML`, or `document.write`) powering the editable workbench, Sandbox (including a Compliance policy preset and custom sibling editor), enzyme-chart reveal, and hybrid rule checker.
+- **[`src/engine/`](./src/engine/)**: Modular deterministic verification engine split by responsibility:
+  - [`normalize.js`](./src/engine/normalize.js): Unicode/prose normalization, case-preserving SI/chemistry unit canonicalization (`5 mg` <-> `5mg`, `5 m` != `5 M`), decimal folding (`.5` <-> `0.5`), and antonym groups.
+  - [`quote-extraction.js`](./src/engine/quote-extraction.js): External visual/passage reference checks (`DET-06`), O(n) placeholder/draft leakage (`DET-05`), and source-attributed quote extraction.
+  - [`aho-corasick.js`](./src/engine/aho-corasick.js): Strict linear-time `O(n)` Aho-Corasick multi-pattern citation matcher with signed-number, SI-unit, ISO-currency, and negation-truncation guards (`"co-administer"` vs. `"Do not co-administer"`).
+  - [`checks.js`](./src/engine/checks.js): Assessment audit runner (`DET-01` to `DET-09`), cross-item contradiction detector (`DET-07`), rationale-key alignment and negation detector (`DET-08`), and pool-level diversity analysis (`analyzePoolDiversity`).
+  - [`document-verifier.js`](./src/engine/document-verifier.js): Non-MCQ Document & Claim Verifier (`DOC-01` to `DOC-04`) for arbitrary source/draft pairs (clinical discharge notes, fintech compliance memos, legal MSA summaries).
+  - [`qc-engine.js`](./src/engine/qc-engine.js): Public barrel export.
+  - [`hybrid-grader.js`](./src/engine/hybrid-grader.js): Deterministic grammar rule checker with structured model-review escalation payload (zero live API calls from the browser).
+- **[`tests/qc-engine.test.js`](./tests/qc-engine.test.js)**: Automated Node test suite running in [GitHub Actions CI](./.github/workflows/ci.yml) on every push and pull request.
+- **[`src/ui/`](./src/ui/)**: Safe-DOM UI modules (zero `innerHTML`, `outerHTML`, `insertAdjacentHTML`, or `document.write`) powering the QC workbench, Document & Claim verifier, enzyme-chart reveal, offline-queue exam simulator, and hybrid writing checker.
 
-## Deterministic Checks (`DET-01` to `DET-09`)
+## Deterministic Checks
 
-| Check | What it verifies |
+| Suite | What it verifies |
 |---|---|
-| `DET-01` | Required schema fields and valid answer key (`A`–`D`) |
-| `DET-02` | Duplicate or colliding options (preserving math operators, signs, and case-sensitive SI/chemistry symbols) |
-| `DET-03` | Option-length cueing imbalance (with short-phrase exemption) |
-| `DET-04` | Grounded source citations against attached text (verbatim, spacing/case normalized, and ordered ellipsis excerpts in `O(n)` time) |
-| `DET-05` | Template placeholders and draft markers (`[INSERT ...]`, `{{...}}`, `TBD`, `FIXME`, `TODO ...`, allowing chemistry ions and fill-in blanks) |
-| `DET-06` | Unattached visual figure, table, or passage references |
-| `DET-07` | Cross-item sibling contradictions over shared quoted source spans |
-| `DET-08` | Rationale-key alignment (handling concessive distractor notes and misconception clauses) |
-| `DET-09` | Duplicate or stock boilerplate distractor feedback |
+| `DET-01` to `DET-09` | Required fields, duplicate options (unit/sign/case aware), option-length balance, negation-aware grounded citations (`O(n)`), placeholder/draft leaks, unattached visual/passage references, sibling contradictions, rationale-key alignment & key rejection, duplicate/stock feedback |
+| `DOC-01` to `DOC-04` | Non-MCQ quote grounding & negation integrity, numeric/currency/unit/timeframe fidelity, placeholder leakage, source document attachment |
 
-Deterministic checks verify structure and exact source-quote grounding only; semantic accuracy and visual pixel inspection require isolated model/VLM checks in production.
+Deterministic checks verify structure, quantitative parity, and exact source-quote grounding only; semantic accuracy and visual pixel inspection require isolated model/VLM checks in production.
 
 ## Run Tests
 

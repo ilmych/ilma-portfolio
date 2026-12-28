@@ -4,9 +4,10 @@
 export const SITE_CONFIG = {
   displayName: 'Ilma Cohadzic',
   roleTitle: 'Head of Incept and Courses',
+  employer: 'Trilogy',
   location: 'Remote (Europe / US hours)',
   email: 'cohadzic.ilma@gmail.com',
-  resumeUrl: './assets/Ilma-Cohadzic-Resume.pdf?v=48',
+  resumeUrl: './assets/Ilma-Cohadzic-Resume.pdf?v=49',
   linkedinUrl: 'https://www.linkedin.com/in/ilma-cohadzic-toprak-509786259/',
   xUrl: 'https://x.com/ilmAI_',
   xHandle: '@ilmAI_',

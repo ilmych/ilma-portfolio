@@ -1,5 +1,11 @@
 import { SPECIMENS, SANDBOX_TEMPLATES } from '../data/specimens.js';
-import { runDeterministicAudit, analyzePoolDiversity, VALID_KEYS } from '../engine/qc-engine.js';
+import {
+  DOCUMENT_VERIFIER_PRESETS,
+  runDeterministicAudit,
+  analyzePoolDiversity,
+  verifyDocumentClaims,
+  VALID_KEYS,
+} from '../engine/qc-engine.js';
 import { clear, el, buildHighlightedText } from './dom.js';
 
 const OPTION_KEYS = ['A', 'B', 'C', 'D'];
@@ -314,11 +320,18 @@ export function mountInspector(tabsRoot, stageRoot) {
   if (!tabsRoot || !stageRoot) return { selectTab: () => {} };
 
   const editableSpecimen = SPECIMENS.find((s) => s.id === 'case-04-editable');
+  const defaultDocPreset = DOCUMENT_VERIFIER_PRESETS.clinical;
   const state = {
     activeTab: SPECIMENS[0].id,
     editableDraft: deepClone(editableSpecimen.item),
     exampleDraft: deepClone(editableSpecimen.fixedItem),
     viewingExample: false,
+    docPresetId: defaultDocPreset.id,
+    docSource: defaultDocPreset.source,
+    docDraft: defaultDocPreset.draft,
+    docSavedDraft: null,
+    docViewingFixed: false,
+    docStatusMsg: '',
     sandboxItem: deepClone(SANDBOX_TEMPLATES.broken.item),
     sandboxStatusMsg: '',
   };
@@ -329,7 +342,9 @@ export function mountInspector(tabsRoot, stageRoot) {
   stageRoot.setAttribute('tabindex', '0');
 
   const tabs = [
-    ...SPECIMENS.map((s) => ({
+    { id: SPECIMENS[0].id, label: SPECIMENS[0].tabLabel },
+    { id: 'document-verifier', label: 'Document & Claim' },
+    ...SPECIMENS.slice(1).map((s) => ({
       id: s.id,
       label: s.tabLabel,
     })),
@@ -955,7 +970,11 @@ export function mountInspector(tabsRoot, stageRoot) {
             `${pool.meanPairwise.toFixed(2)}`
           )
         ),
-        el('p', { className: 'check-detail' }, 'Computed across stems and all four answer choices per item.')
+        el(
+          'p',
+          { className: 'check-detail' },
+          'Computed across stems and all four answer choices. Varied distractors keep bigram overlap low (0.10 < 0.32), so production runs both structural and lexical checks.'
+        )
       )
     );
 
@@ -1190,14 +1209,15 @@ export function mountInspector(tabsRoot, stageRoot) {
             className: 'btn',
             dataset: { testid: 'btn-copy-receipt' },
             onClick: async () => {
+              const freshAudit = runDeterministicAudit(state.sandboxItem, { bypassCache: true });
               const payload = JSON.stringify(
-                { item: sanitizeItemForExport(state.sandboxItem), audit: latestSandboxAudit },
+                { item: sanitizeItemForExport(state.sandboxItem), audit: freshAudit },
                 null,
                 2
               );
               try {
                 await navigator.clipboard.writeText(payload);
-                state.sandboxStatusMsg = 'JSON copied to clipboard.';
+                state.sandboxStatusMsg = `JSON copied (${freshAudit.elapsedMs.toFixed(2)} ms uncached).`;
                 statusLine.textContent = state.sandboxStatusMsg;
               } catch {
                 state.sandboxStatusMsg = 'Clipboard blocked. Use Download JSON.';
@@ -1214,8 +1234,9 @@ export function mountInspector(tabsRoot, stageRoot) {
             type: 'button',
             className: 'btn',
             onClick: () => {
+              const freshAudit = runDeterministicAudit(state.sandboxItem, { bypassCache: true });
               const payload = JSON.stringify(
-                { item: sanitizeItemForExport(state.sandboxItem), audit: latestSandboxAudit },
+                { item: sanitizeItemForExport(state.sandboxItem), audit: freshAudit },
                 null,
                 2
               );
@@ -1226,7 +1247,7 @@ export function mountInspector(tabsRoot, stageRoot) {
               a.click();
               a.remove();
               URL.revokeObjectURL(url);
-              state.sandboxStatusMsg = 'Downloaded JSON.';
+              state.sandboxStatusMsg = `Downloaded JSON (${freshAudit.elapsedMs.toFixed(2)} ms uncached).`;
               statusLine.textContent = state.sandboxStatusMsg;
             },
           },
@@ -1539,10 +1560,238 @@ export function mountInspector(tabsRoot, stageRoot) {
     );
   }
 
+  function renderDocumentVerifier() {
+    const rightMount = el('div', { className: 'case-right', id: 'doc-verifier-results' });
+    const headerPill = el('span', { className: 'status-pill pill-fail' }, '');
+    const statusLine = el(
+      'span',
+      { className: 'mono-meta', role: 'status', 'aria-live': 'polite', dataset: { testid: 'doc-status-line' } },
+      state.docStatusMsg
+    );
+    const liveStatus = el(
+      'span',
+      { className: 'live-status-text', role: 'status', 'aria-live': 'polite', dataset: { testid: 'doc-live-status' } },
+      ''
+    );
+
+    const activePreset = DOCUMENT_VERIFIER_PRESETS[state.docPresetId] || DOCUMENT_VERIFIER_PRESETS.clinical;
+
+    function refreshDocAudit() {
+      const audit = verifyDocumentClaims(state.docSource, state.docDraft);
+      const pill = verdictPill(audit);
+      headerPill.className = `status-pill ${pill.cls}`;
+      headerPill.textContent = pill.text;
+
+      liveStatus.textContent =
+        audit.failedCount > 0
+          ? `${audit.failedCount} of ${audit.totalChecks} checks failed.`
+          : `Structural pass: ${audit.passedCount} passed, ${audit.skippedCount} skipped of ${audit.totalChecks} (semantic truth not checked locally).`;
+
+      clear(rightMount);
+
+      const copyBtn = el(
+        'button',
+        {
+          type: 'button',
+          className: 'btn',
+          dataset: { testid: 'btn-doc-copy-json' },
+          onClick: async () => {
+            const fresh = verifyDocumentClaims(state.docSource, state.docDraft);
+            const payload = JSON.stringify(
+              { preset: state.docPresetId, source: state.docSource, draft: state.docDraft, audit: fresh },
+              null,
+              2
+            );
+            try {
+              await navigator.clipboard.writeText(payload);
+              state.docStatusMsg = `JSON copied (${fresh.elapsedMs.toFixed(2)} ms).`;
+              statusLine.textContent = state.docStatusMsg;
+            } catch {
+              state.docStatusMsg = 'Clipboard blocked. Use Download JSON.';
+              statusLine.textContent = state.docStatusMsg;
+            }
+          },
+        },
+        'Copy JSON'
+      );
+
+      const dlBtn = el(
+        'button',
+        {
+          type: 'button',
+          className: 'btn',
+          onClick: () => {
+            const fresh = verifyDocumentClaims(state.docSource, state.docDraft);
+            const payload = JSON.stringify(
+              { preset: state.docPresetId, source: state.docSource, draft: state.docDraft, audit: fresh },
+              null,
+              2
+            );
+            const blob = new Blob([payload], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = el('a', { href: url, download: `document-claim-${state.docPresetId}-qc.json` });
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            state.docStatusMsg = `Downloaded JSON (${fresh.elapsedMs.toFixed(2)} ms).`;
+            statusLine.textContent = state.docStatusMsg;
+          },
+        },
+        'Download JSON'
+      );
+
+      rightMount.appendChild(
+        el(
+          'div',
+          { className: 'toolbar' },
+          el('span', { className: 'mono-label' }, 'Verification results'),
+          el('div', { className: 'toolbar-actions' }, copyBtn, dlBtn)
+        )
+      );
+      rightMount.appendChild(statusLine);
+      rightMount.appendChild(renderCheckList(audit));
+    }
+
+    const header = el(
+      'div',
+      { className: 'case-header' },
+      el(
+        'div',
+        { className: 'case-header-copy' },
+        el(
+          'div',
+          { className: 'case-meta' },
+          el('span', {}, 'Non-MCQ document verifier'),
+          el('span', {}, 'Live in browser')
+        ),
+        el('h3', { className: 'case-headline' }, 'Verify any draft summary against its source document. No options, no exam schema.'),
+        el(
+          'p',
+          { className: 'case-why' },
+          'The same linear Aho-Corasick matcher catches negation-truncated quotes ("co-administer apixaban" vs. "Do not co-administer apixaban"), dosage/timeframe/dollar drift, and leaked placeholders in clinical, fintech, and legal prose.'
+        )
+      ),
+      headerPill
+    );
+
+    const presetButtons = Object.values(DOCUMENT_VERIFIER_PRESETS).map((preset) => {
+      const fails = verifyDocumentClaims(preset.source, preset.draft).failedCount;
+      const isActive = state.docPresetId === preset.id;
+      return el(
+        'button',
+        {
+          type: 'button',
+          className: `btn ${isActive ? 'btn-active-preset' : ''}`,
+          dataset: { testid: `doc-preset-${preset.id}` },
+          onClick: () => {
+            state.docPresetId = preset.id;
+            state.docSource = preset.source;
+            state.docDraft = preset.draft;
+            state.docSavedDraft = null;
+            state.docViewingFixed = false;
+            state.docStatusMsg = `Loaded ${preset.label} (${fails} failed).`;
+            renderStage();
+            stageRoot.querySelector(`[data-testid="doc-preset-${preset.id}"]`)?.focus();
+          },
+        },
+        `${preset.label} (${fails} failed)`
+      );
+    });
+
+    const toggleFixBtn = el(
+      'button',
+      {
+        type: 'button',
+        className: 'btn btn-primary',
+        dataset: { testid: 'btn-doc-toggle-fix' },
+        onClick: () => {
+          if (!state.docViewingFixed) {
+            state.docSavedDraft = state.docDraft;
+            state.docDraft = activePreset.fixedDraft;
+            state.docViewingFixed = true;
+            state.docStatusMsg = 'Loaded corrected draft. Your draft is saved.';
+          } else {
+            state.docDraft = state.docSavedDraft ?? activePreset.draft;
+            state.docViewingFixed = false;
+            state.docStatusMsg = 'Restored your draft.';
+          }
+          renderStage();
+          stageRoot.querySelector('[data-testid="btn-doc-toggle-fix"]')?.focus();
+        },
+      },
+      state.docViewingFixed ? 'Restore my draft' : 'Load corrected draft'
+    );
+
+    const sourceTa = el('textarea', {
+      className: 'input-area',
+      id: 'doc-source-input',
+      rows: '4',
+      spellcheck: 'false',
+      value: state.docSource,
+      onInput: (e) => {
+        state.docSource = e.target.value;
+        state.docStatusMsg = '';
+        statusLine.textContent = '';
+        autoSizeTextarea(e.target);
+        refreshDocAudit();
+      },
+    });
+
+    const draftTa = el('textarea', {
+      className: 'input-area',
+      id: 'doc-draft-input',
+      rows: '4',
+      spellcheck: 'false',
+      value: state.docDraft,
+      onInput: (e) => {
+        state.docDraft = e.target.value;
+        state.docStatusMsg = '';
+        statusLine.textContent = '';
+        autoSizeTextarea(e.target);
+        refreshDocAudit();
+      },
+    });
+
+    const form = el(
+      'div',
+      { className: 'field-grid' },
+      el('div', { className: 'toolbar-actions' }, ...presetButtons, toggleFixBtn),
+      el(
+        'div',
+        { className: 'live-status-bar' },
+        liveStatus,
+        el('a', { className: 'jump-results-link', href: '#doc-verifier-results' }, 'See all checks')
+      ),
+      el(
+        'div',
+        { className: 'field-wrap' },
+        el('label', { className: 'field-label', for: 'doc-source-input' }, 'Source document (policy, discharge order, or contract clause)'),
+        sourceTa
+      ),
+      el(
+        'div',
+        { className: 'field-wrap' },
+        el('label', { className: 'field-label', for: 'doc-draft-input' }, 'Draft summary or generated memo (checks quotes, negation, numbers, placeholders)'),
+        draftTa
+      )
+    );
+
+    refreshDocAudit();
+    return el(
+      'div',
+      {},
+      header,
+      el('div', { className: 'case-body' }, el('div', { className: 'case-left' }, form), rightMount)
+    );
+  }
+
   function renderStage() {
     clear(stageRoot);
     if (state.activeTab === 'sandbox') {
       stageRoot.appendChild(renderSandbox());
+    } else if (state.activeTab === 'document-verifier') {
+      stageRoot.appendChild(renderDocumentVerifier());
     } else {
       const specimen = SPECIMENS.find((s) => s.id === state.activeTab) || SPECIMENS[0];
       if (specimen.id === 'case-04-editable') {

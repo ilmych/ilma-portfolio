@@ -402,7 +402,7 @@ export const SANDBOX_TEMPLATES = {
     label: 'Compliance policy',
     item: {
       id: 'COMP-FIN-04',
-      stem: 'Under the policy excerpt, within how many business days must a Tier-2 dispute be escalated to Compliance?',
+      stem: 'Under the policy excerpt, within how many business days must a Tier-2 dispute exceeding $10,000 be escalated to Compliance?',
       passage:
         'Section 4.2 of the Escalation Policy states that "all Tier-2 payment disputes exceeding $10,000 must be escalated to Compliance within 3 business days of initial intake."',
       hasVisualAsset: false,
@@ -453,29 +453,29 @@ export const SANDBOX_TEMPLATES = {
 export const APPLICATIONS_BUILT = [
   {
     id: 'app-timed-exam',
-    stack: 'Production · Node 22, SQLite, Docker',
+    stack: 'Production · Node 22, SQLite WAL, Docker',
     title: 'Timed exams',
     appshot: {
-      src: './assets/appshot-timed-exam.png?v=48',
+      src: './assets/appshot-timed-exam.png?v=49',
       alt: 'Timed exams screen showing a split reading passage and question workspace, server timer at 26:14, eliminated choice D, and Q14 queued locally while reconnecting',
       caption: 'Split reading view with server timer (26:14) and Q14 queued locally while reconnecting.',
     },
     summary:
-      'The server keeps time. If Wi-Fi drops, the app queues answers and waits for the server to save them before submitting.',
+      'The server keeps time. If Wi-Fi drops, the app queues answers locally with idempotency keys and blocks submission until the server confirms every write.',
     detail:
-      'Closes idle sessions automatically and adjusts module deadlines when students switch cohorts.',
+      'an idle-session reaper closes abandoned runs while cohort switches automatically recompute module deadlines.',
   },
   {
     id: 'app-hybrid-runtime',
-    stack: 'Production · Node 22, built-in node:sqlite, no npm packages',
+    stack: 'Production · Node 22, built-in node:sqlite, zero npm deps',
     title: 'Writing practice',
     appshot: {
-      src: './assets/appshot-hybrid-language.png?v=48',
+      src: './assets/appshot-hybrid-language.png?v=49',
       alt: 'Writing practice screen showing the greenhouse fans comma-splice prompt, a semicolon revision graded locally, and an open Look back reference drawer',
       caption: 'Comma-splice revision editor with local feedback and open reference notes.',
     },
     summary:
-      'I wrote rules for the mistakes I could predict. Other rewrites go to a model in production.',
+      'I wrote deterministic rules for the sentence errors I could predict. Unfamiliar rewrites escalate to an isolated model grader in production.',
     detail:
       'Curriculum authors drop JSON lesson packs into the repo and run a local schema check before merging, without waiting on engineering.',
     hasLiveHybridGrader: true,
@@ -485,7 +485,7 @@ export const APPLICATIONS_BUILT = [
     stack: 'Prototype · Python, dual-graph model',
     title: 'Adaptive reading prototype',
     appshot: {
-      src: './assets/appshot-dual-graph.png?v=48',
+      src: './assets/appshot-dual-graph.png?v=49',
       alt: 'Adaptive reading prototype showing Lesson 3 of 5 Storm Surge Buffers on the left and a matching 5-lesson pathway with 2 of 5 read and Lesson 3 in progress on the right',
       caption: 'Lesson 3 (Storm Surge Buffers) with 5-lesson path and look-back.',
     },
