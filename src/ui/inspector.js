@@ -320,9 +320,14 @@ export function mountInspector(tabsRoot, stageRoot) {
   if (!tabsRoot || !stageRoot) return { selectTab: () => {} };
 
   const editableSpecimen = SPECIMENS.find((s) => s.id === 'case-04-editable');
-  const defaultDocPreset = DOCUMENT_VERIFIER_PRESETS.clinical;
+  const urlParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+  const requestedPreset = urlParams?.get('preset');
+  const defaultDocPreset =
+    (requestedPreset && DOCUMENT_VERIFIER_PRESETS[requestedPreset]) || DOCUMENT_VERIFIER_PRESETS.clinical;
+  const validTabIds = new Set([...SPECIMENS.map((s) => s.id), 'document-verifier', 'sandbox']);
+  const requestedTab = urlParams?.get('tab');
   const state = {
-    activeTab: SPECIMENS[0].id,
+    activeTab: requestedTab && validTabIds.has(requestedTab) ? requestedTab : SPECIMENS[0].id,
     editableDraft: deepClone(editableSpecimen.item),
     exampleDraft: deepClone(editableSpecimen.fixedItem),
     viewingExample: false,
@@ -335,6 +340,27 @@ export function mountInspector(tabsRoot, stageRoot) {
     sandboxItem: deepClone(SANDBOX_TEMPLATES.broken.item),
     sandboxStatusMsg: '',
   };
+
+  function syncUrlState() {
+    if (typeof window === 'undefined' || !window.history?.replaceState) return;
+    try {
+      const next = new URL(window.location.href);
+      if (state.activeTab === SPECIMENS[0].id) {
+        next.searchParams.delete('tab');
+        next.searchParams.delete('preset');
+      } else {
+        next.searchParams.set('tab', state.activeTab);
+        if (state.activeTab === 'document-verifier') {
+          next.searchParams.set('preset', state.docPresetId);
+        } else {
+          next.searchParams.delete('preset');
+        }
+      }
+      window.history.replaceState(null, '', next.toString());
+    } catch {
+      // Ignore restricted history contexts
+    }
+  }
 
   tabsRoot.setAttribute('role', 'tablist');
   tabsRoot.setAttribute('aria-label', 'QC cases');
@@ -356,9 +382,17 @@ export function mountInspector(tabsRoot, stageRoot) {
 
   const tabButtons = new Map();
 
-  function selectTab(tabId, { moveFocus = false } = {}) {
+  function selectTab(tabId, { moveFocus = false, preset = null } = {}) {
     if (!tabButtons.has(tabId)) return;
     state.activeTab = tabId;
+    if (tabId === 'document-verifier' && preset && DOCUMENT_VERIFIER_PRESETS[preset]) {
+      const p = DOCUMENT_VERIFIER_PRESETS[preset];
+      state.docPresetId = p.id;
+      state.docSource = p.source;
+      state.docDraft = p.draft;
+      state.docSavedDraft = null;
+      state.docViewingFixed = false;
+    }
     for (const [id, btn] of tabButtons.entries()) {
       const selected = id === tabId;
       btn.setAttribute('aria-selected', String(selected));
@@ -368,6 +402,7 @@ export function mountInspector(tabsRoot, stageRoot) {
       }
     }
     stageRoot.setAttribute('aria-labelledby', `tab-${tabId}`);
+    syncUrlState();
     if (moveFocus) {
       tabButtons.get(tabId)?.focus();
     }
@@ -1434,6 +1469,11 @@ export function mountInspector(tabsRoot, stageRoot) {
       value: state.sandboxItem.passage || '',
       onInput: (e) => {
         state.sandboxItem.passage = e.target.value;
+        if (Array.isArray(state.sandboxItem.siblings)) {
+          for (const sib of state.sandboxItem.siblings) {
+            if (sib && typeof sib === 'object') sib.passage = e.target.value;
+          }
+        }
         autoSizeTextarea(e.target);
         clearStatus();
         refreshSandboxAudit();
@@ -1691,6 +1731,7 @@ export function mountInspector(tabsRoot, stageRoot) {
             state.docSavedDraft = null;
             state.docViewingFixed = false;
             state.docStatusMsg = `Loaded ${preset.label} (${fails} failed).`;
+            syncUrlState();
             renderStage();
             stageRoot.querySelector(`[data-testid="doc-preset-${preset.id}"]`)?.focus();
           },
@@ -1710,7 +1751,7 @@ export function mountInspector(tabsRoot, stageRoot) {
             state.docSavedDraft = state.docDraft;
             state.docDraft = activePreset.fixedDraft;
             state.docViewingFixed = true;
-            state.docStatusMsg = 'Loaded corrected draft. Your draft is saved.';
+            state.docStatusMsg = 'Loaded corrected draft. Your draft stays in this tab until you reload.';
           } else {
             state.docDraft = state.docSavedDraft ?? activePreset.draft;
             state.docViewingFixed = false;

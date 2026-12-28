@@ -99,6 +99,59 @@ const COMPLEMENTARY_HIGH_STEM_RE =
 const COMPLEMENTARY_LOW_STEM_RE =
   /\b(?:second|secondary|next|below|under|lower|lowest|least|later|last|final|smaller|smallest|less|fewer|fewest|minimum|shortest|slowest|weakest|trailing|remaining|other)\b/i;
 
+const DISTINCT_SCOPE_PAIRS = [
+  ['west', 'east'],
+  ['western', 'eastern'],
+  ['north', 'south'],
+  ['northern', 'southern'],
+  ['domestic', 'international'],
+  ['retail', 'wholesale'],
+  ['inpatient', 'outpatient'],
+  ['urban', 'rural'],
+  ['summer', 'winter'],
+  ['spring', 'autumn'],
+  ['adult', 'pediatric'],
+  ['standard', 'premium'],
+  ['basic', 'enterprise'],
+  ['public', 'private'],
+];
+
+function haveDistinctStemScopes(stemA, stemB, keyTextA, keyTextB) {
+  const a = String(stemA ?? '').trim();
+  const b = String(stemB ?? '').trim();
+  if (!a || !b) return false;
+  const normA = normalizeText(a);
+  const normB = normalizeText(b);
+  const toksA = new Set(normA.split(' '));
+  const toksB = new Set(normB.split(' '));
+  for (const [s1, s2] of DISTINCT_SCOPE_PAIRS) {
+    if ((toksA.has(s1) && !toksA.has(s2) && toksB.has(s2) && !toksB.has(s1)) || (toksA.has(s2) && !toksA.has(s1) && toksB.has(s1) && !toksB.has(s2))) {
+      return true;
+    }
+  }
+  // Distinct numbered/lettered scope labels in parallel stems (e.g. "Branch A" vs "Branch B", "Tier 1" vs "Tier 2", "Section 4.2" vs "Section 4.3")
+  const labelRe = /\b(?:branch|region|tier|group|plan|trial|phase|part|section|clause|cohort|site|office|department|division|fund|account)\s+([a-z0-9]+(?:\.[0-9]+)*)\b/gi;
+  const labelsOf = (str) => {
+    const out = new Set();
+    let m;
+    while ((m = labelRe.exec(str)) !== null) out.add(m[0].toLowerCase());
+    return out;
+  };
+  const la = labelsOf(a);
+  const lb = labelsOf(b);
+  if (la.size && lb.size) {
+    let anyShared = false;
+    for (const x of la) if (lb.has(x)) anyShared = true;
+    if (!anyShared) return true;
+  }
+  // Fallback: if each stem has a unique scope word that also appears in its own keyed answer (and not in the sibling's)
+  const keyToksA = contentTokens(keyTextA);
+  const keyToksB = contentTokens(keyTextB);
+  const uniqueStemA = [...contentTokens(a)].filter((w) => !toksB.has(w) && keyToksA.has(w) && !keyToksB.has(w));
+  const uniqueStemB = [...contentTokens(b)].filter((w) => !toksA.has(w) && keyToksB.has(w) && !keyToksA.has(w));
+  return uniqueStemA.length > 0 && uniqueStemB.length > 0;
+}
+
 function areStemsComplementary(stemA, stemB) {
   const a = String(stemA ?? '').trim();
   const b = String(stemB ?? '').trim();
@@ -142,7 +195,9 @@ function detectSiblingKeyConflict(primaryItem, primaryKey, sibItem, sibKey, shar
     return false;
   }
 
-  const complementaryStems = areStemsComplementary(primaryItem?.stem, sibItem?.stem);
+  const complementaryStems =
+    areStemsComplementary(primaryItem?.stem, sibItem?.stem) ||
+    haveDistinctStemScopes(primaryItem?.stem, sibItem?.stem, primaryKeyText, sibKeyText);
 
   // Signal 1: Direct negation or antonym flip between keyed conclusions (skip if stems ask complementary/inverted questions)
   if (
@@ -296,17 +351,22 @@ export function extractAssertedOptionLetters(rationale) {
       allowLower: true,
     },
     {
-      re: /\b(?:choice|option)\s+\(?([A-Da-d])\)?\s+is\s+(?:(?:actually|directly|clearly)\s+)?(?:the\s+)?(?:correct|right|best|supported)(?:\s+(?:answer|choice|option|response))?\b/gi,
+      re: /\b(?:choice|option)\s+\(?([A-Da-d])\)?\s+is\s+(?:(?:actually|directly|clearly|also)\s+)?(?:the\s+)?(?:correct|right|best|supported)(?:\s+(?:answer|choice|option|response))?\b/gi,
       group: 1,
       allowLower: true,
     },
     {
-      re: /(?:^|[,;]\s*|\b(?:therefore|thus|so|hence|only)(?:,\s*|\s+))\(([A-Da-d])\)\s+(?:is\s+(?:(?:actually|directly|clearly)\s+)?(?:the\s+)?(?:correct|right|best|supported)(?:\s+(?:answer|choice|option|response))?|best\s+fits|fits\s+best)\b/gi,
+      re: /\b(?:the\s+)?(?:passage|excerpt|text|evidence|data|policy|source|record)\s+(?:directly\s+|clearly\s+)?supports?\s+(?:(?:choice|option)\s+)?\(?([A-D])\)?(?![a-zA-Z])/g,
+      group: 1,
+      allowLower: false,
+    },
+    {
+      re: /(?:^|[,;]\s*|\b(?:therefore|thus|so|hence|only)(?:,\s*|\s+))\(([A-Da-d])\)\s+(?:is\s+(?:(?:actually|directly|clearly|also)\s+)?(?:the\s+)?(?:correct|right|best|supported)(?:\s+(?:answer|choice|option|response))?|best\s+fits|fits\s+best)\b/gi,
       group: 1,
       allowLower: true,
     },
     {
-      re: /(?:^|[,;]\s*|\b(?:therefore|thus|so|hence|only)(?:,\s*|\s+))([A-D])\s+is\s+(?:(?:actually|directly|clearly)\s+)?(?:the\s+)?(?:correct|right|best|supported)(?:\s+(?:answer|choice|option|response))?\b/gi,
+      re: /(?:^|[,;]\s*|\b(?:therefore|thus|so|hence|only)(?:,\s*|\s+))([A-D])\s+is\s+(?:(?:actually|directly|clearly|also)\s+)?(?:the\s+)?(?:correct|right|best|supported)(?:\s+(?:answer|choice|option|response))?\b/gi,
       group: 1,
       allowLower: false,
     },
@@ -325,9 +385,9 @@ export function extractAssertedOptionLetters(rationale) {
 
       clause = clause.replace(/^\s*(?:Although|Though|Even\s+though|While)\b[^,]{1,90},\s*/i, '');
 
-      // Skip misconception, reported-belief, and partial-credit distractor rejection clauses
+      // Skip misconception, reported-belief, refuted-claim, and partial-credit distractor rejection clauses
       if (
-        /\b(?:many\s+students|students?\s+(?:often|frequently|commonly|might|may|could|sometimes)|a\s+common\s+(?:error|mistake|misconception)|some\s+(?:may\s+)?think|tempting\s+to\s+think|is\s+the\s+best\s+distractor|distractor|(?:incorrectly|mistakenly|erroneously|falsely|wrongly)\s+(?:choose|pick|select|believe|think|assume)|only\s+in\s+[a-z]+|\bbut\s+(?:misses|fails|lacks|ignores|overlooks|omits|does\s+not|doesn't|contradicts|misstates|leaves\s+out))\b/i.test(
+        /\b(?:many\s+students|students?\s+(?:often|frequently|commonly|might|may|could|sometimes)|a\s+common\s+(?:error|mistake|misconception)|some\s+(?:may\s+)?think|tempting\s+to\s+think|is\s+the\s+best\s+distractor|distractor|(?:incorrectly|mistakenly|erroneously|falsely|wrongly)\s+(?:choose|pick|select|believe|think|assume)|(?:the\s+)?(?:claim|statement|idea|assertion|suggestion|argument|belief|notion)\s+that\b[^.;!?\n]{1,80}\bis\s+(?:false|incorrect|wrong|untrue|invalid|unsupported|mistaken)\b|(?:it\s+is\s+)?(?:false|incorrect|wrong|untrue|mistaken)\s+to\s+(?:say|claim|state|argue)\b|only\s+in\s+[a-z]+|\bbut\s+(?:misses|fails|lacks|ignores|overlooks|omits|does\s+not|doesn't|contradicts|misstates|leaves\s+out))\b/i.test(
           clause
         )
       ) {
@@ -591,13 +651,14 @@ function groupNormalizedDuplicates(entries) {
 
       const issues = [];
       const fieldIssues = [];
+      const wLabel = (n) => `${n} word${n === 1 ? '' : 's'}`;
       if (keyRatio > 1.35 && keyEntry.n - meanDist >= 4) {
-        const msg = `Keyed option ${correctKey} (${keyEntry.n} words) is ${keyRatio.toFixed(2)}× the mean distractor length (${meanDist.toFixed(1)} words): length-cueing violation (limit ≤ 1.35×).`;
+        const msg = `Keyed option ${correctKey} (${wLabel(keyEntry.n)}) is ${keyRatio.toFixed(2)}× the mean distractor length (${meanDist.toFixed(1)} words): length-cueing violation (limit ≤ 1.35×).`;
         issues.push(msg);
         fieldIssues.push({ field: `opt-${correctKey}`, message: msg });
       }
       if (distRatio > 1.5 && longestDist.n - keyEntry.n >= 5) {
-        const msg = `Distractor ${longestDist.k} (${longestDist.n} words) is ${distRatio.toFixed(2)}× the keyed answer (${keyEntry.n} words): non-parallel option length (limit ≤ 1.50×).`;
+        const msg = `Distractor ${longestDist.k} (${wLabel(longestDist.n)}) is ${distRatio.toFixed(2)}× the keyed answer (${wLabel(keyEntry.n)}): non-parallel option length (limit ≤ 1.50×).`;
         issues.push(msg);
         fieldIssues.push({ field: `opt-${longestDist.k}`, message: msg });
       }
@@ -608,8 +669,8 @@ function groupNormalizedDuplicates(entries) {
         severity: 'major',
         status: failed ? 'fail' : 'pass',
         summary: failed
-          ? `Option-length asymmetry detected (key ${correctKey}: ${keyEntry.n} words vs. ${meanDist.toFixed(1)}-word distractor average).`
-          : `Balanced option lengths: key ${correctKey} is ${keyEntry.n} words vs. ${meanDist.toFixed(1)}-word distractor average (${keyRatio.toFixed(2)}×).`,
+          ? `Option-length asymmetry detected (key ${correctKey}: ${wLabel(keyEntry.n)} vs. ${meanDist.toFixed(1)}-word distractor average).`
+          : `Balanced option lengths: key ${correctKey} is ${wLabel(keyEntry.n)} vs. ${meanDist.toFixed(1)}-word distractor average (${keyRatio.toFixed(2)}×).`,
         evidence: issues,
         fieldIssues,
       });

@@ -46,6 +46,6 @@ python3 serve.py
 
 Open `http://127.0.0.1:5055` (`serve.py` serves with `Cache-Control: no-store`).
 
-## Deploy
+## Deploy & License
 
-Static files only (`index.html`, `styles.css`, `assets/`, `src/`). Deployed to Vercel (`ilmacohadzic.vercel.app`) with no build step.
+Static files only (`index.html`, `styles.css`, `assets/`, `src/`). Deployed to Vercel (`ilmacohadzic.vercel.app`) with no build step. Licensed under the [MIT License](./LICENSE).

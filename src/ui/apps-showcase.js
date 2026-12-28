@@ -144,7 +144,7 @@ export function mountHybridGrader(root) {
 }
 
 const TIMED_EXAM_SIM_QUESTION = {
-  number: 'Q 14 of 36',
+  number: 'Q 14 of 27',
   stem: 'In a timed session where a browser disconnects mid-answer, which persistence rule prevents duplicate or lost responses on reconnect?',
   options: [
     { key: 'A', text: 'Buffer each selection locally with a deterministic idempotency key and block submission until the queue flushes.' },
@@ -170,16 +170,30 @@ export function mountTimedExamSim(root) {
     queuedOps: [],
     syncedCount: 13,
     submitted: false,
-    secondsLeft: 24 * 60 + 18,
+    secondsLeft: 26 * 60 + 14,
     seq: 1401,
     log: 'Online · Session synced with server clock. Click Simulate Wi-Fi drop to test offline queueing.',
   };
+
+  let clockEl = null;
+  let timerId = null;
 
   const formatTime = (secs) => {
     const m = Math.floor(secs / 60);
     const s = secs % 60;
     return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   };
+
+  function ensureClockRunning() {
+    if (timerId !== null || typeof setInterval === 'undefined') return;
+    timerId = setInterval(() => {
+      if (state.submitted || state.secondsLeft <= 0) return;
+      state.secondsLeft -= 1;
+      if (clockEl) {
+        clockEl.textContent = `Server clock ${formatTime(state.secondsLeft)}`;
+      }
+    }, 1000);
+  }
 
   function render() {
     clear(root);
@@ -199,6 +213,7 @@ export function mountTimedExamSim(root) {
           ? `Pending sync (${state.queuedOps.length})`
           : 'Online · Synced';
 
+    clockEl = el('span', { className: 'sim-clock', dataset: { testid: 'sim-clock' } }, `Server clock ${formatTime(state.secondsLeft)}`);
     const topBar = el(
       'div',
       { className: 'sim-bar' },
@@ -206,7 +221,7 @@ export function mountTimedExamSim(root) {
         'div',
         { className: 'sim-bar-left' },
         el('span', { className: 'mono-label' }, TIMED_EXAM_SIM_QUESTION.number),
-        el('span', { className: 'sim-clock', dataset: { testid: 'sim-clock' } }, `Server clock ${formatTime(state.secondsLeft)}`)
+        clockEl
       ),
       el(
         'span',
@@ -267,10 +282,22 @@ export function mountTimedExamSim(root) {
               disabled: state.submitted ? true : undefined,
               onClick: () => {
                 if (state.submitted) return;
-                if (state.eliminated.has(opt.key)) state.eliminated.delete(opt.key);
-                else {
+                if (state.eliminated.has(opt.key)) {
+                  state.eliminated.delete(opt.key);
+                } else {
                   state.eliminated.add(opt.key);
-                  if (state.selected === opt.key) state.selected = '';
+                  if (state.selected === opt.key) {
+                    state.selected = '';
+                    state.seq += 1;
+                    const keyId = `req-${state.seq}`;
+                    if (state.online) {
+                      state.syncedCount += 1;
+                      state.log = `Cleared Choice ${opt.key} on cross-out (${keyId}, HTTP 200).`;
+                    } else {
+                      state.queuedOps.push({ keyId, choice: '(cleared)' });
+                      state.log = `Offline: buffered clear of Choice ${opt.key} (${keyId}). Submit locked until flush.`;
+                    }
+                  }
                 }
                 render();
               },
@@ -298,9 +325,10 @@ export function mountTimedExamSim(root) {
             const flushed = state.queuedOps.length;
             if (flushed > 0) {
               const keys = state.queuedOps.map((o) => o.keyId).join(', ');
+              const firstKey = state.queuedOps[0].keyId;
               state.syncedCount += flushed;
               state.queuedOps = [];
-              state.log = `Reconnected: flushed ${flushed}/${flushed} queued write${flushed === 1 ? '' : 's'} (${keys}). Idempotent replay safe; submit unlocked.`;
+              state.log = `Reconnected: flushed ${flushed}/${flushed} queued write${flushed === 1 ? '' : 's'} (${keys}). Duplicate retry of ${firstKey} ignored idempotently; submit unlocked.`;
             } else {
               state.log = 'Reconnected: queue empty, session synced.';
             }
@@ -344,6 +372,7 @@ export function mountTimedExamSim(root) {
               state.queuedOps = [];
               state.syncedCount = 13;
               state.submitted = false;
+              state.secondsLeft = 26 * 60 + 14;
               state.log = 'Session reset. Click Simulate Wi-Fi drop to test offline queueing.';
               render();
             },
@@ -382,4 +411,5 @@ export function mountTimedExamSim(root) {
   }
 
   render();
+  ensureClockRunning();
 }

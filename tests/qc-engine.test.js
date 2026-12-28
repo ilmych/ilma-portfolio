@@ -1571,6 +1571,67 @@ test('Non-MCQ Document & Claim Verifier catches negation-truncated quotes, numer
   }
   const clinicalBroken = verifyDocumentClaims(DOCUMENT_VERIFIER_PRESETS.clinical.source, DOCUMENT_VERIFIER_PRESETS.clinical.draft);
   assert.equal(clinicalBroken.checks.find((c) => c.id === 'DOC-03').status, 'fail');
+
+  // R3 adversarial probes: percentages, leading decimals, ISO currencies, clinical units, durations, legal negations & carve-outs
+  const checkDoc = (src, draft, id, exp, label) => {
+    const res = verifyDocumentClaims(src, draft);
+    assert.equal(res.checks.find((c) => c.id === id).status, exp, label);
+  };
+  checkDoc('Policy caps annual fees at 2.5% and requires written notice within 30 days.', 'Annual fees are capped at 25% with written notice within 30 days.', 'DOC-02', 'fail', '2.5% -> 25% fee jump');
+  checkDoc('Master agreement: Late payments accrue interest at 5% per month.', 'Late payments accrue interest at 50% per month.', 'DOC-02', 'fail', '5% -> 50%');
+  checkDoc('Master agreement: Late payments accrue interest at 5 percent per month.', 'Late payments accrue interest at 50 percent per month.', 'DOC-02', 'fail', '5 percent -> 50 percent');
+  checkDoc('Policy caps transfers at USD 10,000 within 30 days.', 'Policy caps transfers at USD 90,000 within 30 days.', 'DOC-02', 'fail', 'ISO currency drift');
+  checkDoc('Tier-2 disputes exceeding $10,000 must escalate within 3 business days.', 'Tier-2 disputes exceeding $10k must escalate within 3 business days.', 'DOC-02', 'pass', '$10k == $10,000');
+  checkDoc('Aggregate vendor liability shall not exceed $1,000,000 under any claim.', 'Aggregate vendor liability shall not exceed $1M.', 'DOC-02', 'pass', '$1M == $1,000,000');
+  checkDoc('Discharge orders: Administer digoxin .5 mg once daily for chronic atrial fibrillation.', 'Give digoxin 5 mg once daily.', 'DOC-02', 'fail', '.5 mg -> 5 mg 10x overdose');
+  checkDoc('Discharge orders: Administer digoxin .5 mg once daily for chronic atrial fibrillation.', 'Give digoxin 0.5 mg once daily.', 'DOC-02', 'pass', '.5 mg == 0.5 mg');
+  checkDoc('Discharge orders: Administer regular insulin 5 units subcutaneously before meals.', 'Give regular insulin 50 units before meals.', 'DOC-02', 'fail', 'insulin units drift');
+  checkDoc('Discharge orders: Continue levothyroxine 50 µg once every morning before breakfast.', 'Continue levothyroxine 50 mcg once daily.', 'DOC-02', 'pass', 'ug == mcg');
+  checkDoc('Discharge orders: Continue losartan 100.0 mg orally once daily for hypertension.', 'Continue losartan 100 mg once daily.', 'DOC-02', 'pass', '100.0 mg == 100 mg');
+  checkDoc('Either party may terminate on 30-day written notice to the other.', 'Either party may terminate on 60-day written notice.', 'DOC-02', 'fail', 'hyphenated duration drift');
+  checkDoc('Either party may terminate upon thirty (30) days written notice.', 'Either party may terminate upon 30 days written notice.', 'DOC-02', 'pass', 'spelled parenthetical == digits');
+  checkDoc('Discharge orders: Do not\nco-administer apixaban with ketoconazole for any patient.', 'Summary states "co-administer apixaban with ketoconazole".', 'DOC-01', 'fail', 'newline negation truncation');
+  checkDoc('Employees must not under any circumstances share customer credentials with external vendors.', 'Policy allows "share customer credentials with external vendors".', 'DOC-01', 'fail', 'must not under any circumstances');
+  checkDoc('Clinical note: Warfarin should not be co-administered with high-dose ibuprofen.', 'Summary states "co-administered with high-dose ibuprofen".', 'DOC-01', 'fail', 'should not be');
+  checkDoc('Clinical note: Combining apixaban with ketoconazole is contraindicated in renal disease.', 'Summary states "Combining apixaban with ketoconazole".', 'DOC-01', 'fail', 'trailing is contraindicated');
+  checkDoc('Master agreement: Neither party shall be liable for consequential damages under this contract.', 'Agreement states "shall be liable for consequential damages".', 'DOC-01', 'fail', 'neither party');
+  checkDoc('License agreement: Under no circumstances may the Licensee sublicense, assign, or transfer the software to an affiliate.', 'Agreement states "assign, or transfer the software to an affiliate".', 'DOC-01', 'fail', 'under no circumstances');
+  checkDoc('License agreement: Licensee shall not assign this Agreement without prior written consent.', "Summary cites 'assign this Agreement without prior written consent'.", 'DOC-01', 'fail', 'single-quoted truncated quote');
+  checkDoc('Discharge orders: Do not co-administer apixaban with ketoconazole in cardiology patients.', 'The orders do not prohibit doctors to "co-administer apixaban with ketoconazole".', 'DOC-01', 'fail', 'double-negative bypass');
+  checkDoc('Master agreement: Vendor shall retain audit logs for seven (7) years after termination.', 'Section 4 states "[Provider] shall retain audit logs for ... seven (7) years".', 'DOC-01', 'pass', 'bracketed legal edit passes');
+
+  // R3 DET-07 distinct branches, DET-08 multi-assertion / passage supports / refuted claim, and hybrid double-space
+  const base = SANDBOX_TEMPLATES.clean.item;
+  const run = (overrides) =>
+    runDeterministicAudit({
+      ...base,
+      ...overrides,
+      options: { ...base.options, ...(overrides.options || {}) },
+      feedback: { ...base.feedback, ...(overrides.feedback || {}) },
+    });
+  assert.equal(
+    run({
+      stem: 'Under Section 4.2, how long must the west branch retain audit logs?',
+      correctKey: 'A',
+      options: { A: 'For 7 years', B: 'For 1 year', C: 'For 6 months', D: 'For 10 days' },
+      rationale: 'Choice A is correct. The policy states "the west branch retains audit logs for 7 years and the east branch for 3 years."',
+      siblings: [
+        {
+          id: 'SIB-EAST',
+          stem: 'Under Section 4.2, how long must the east branch retain audit logs?',
+          correctKey: 'A',
+          options: { A: 'For 3 years', B: 'For 1 year', C: 'For 6 months', D: 'For 10 days' },
+          rationale: 'Choice A is correct. The policy states "the west branch retains audit logs for 7 years and the east branch for 3 years."',
+        },
+      ],
+    }).checks.find((c) => c.id === 'DET-07').status,
+    'pass'
+  );
+  assert.equal(run({ correctKey: 'B', rationale: 'Choice B is correct. Choice C is also correct.' }).checks.find((c) => c.id === 'DET-08').status, 'fail');
+  assert.equal(run({ correctKey: 'B', rationale: 'The passage supports C because nitrate stayed flat across three seasons.' }).checks.find((c) => c.id === 'DET-08').status, 'fail');
+  assert.equal(run({ correctKey: 'B', rationale: 'Choice B is correct. The claim that Choice C is correct is false.' }).checks.find((c) => c.id === 'DET-08').status, 'pass');
+  assert.equal(gradeHybridResponse('The greenhouse fans stalled at noon;  the seedlings wilted within an hour.').verdict, 'pass');
+  assert.equal(gradeHybridResponse('"The greenhouse fans stalled at noon; the seedlings wilted within an hour."').verdict, 'pass');
 });
 
 test('Public copy hygiene, safe-DOM, and privacy checks', () => {

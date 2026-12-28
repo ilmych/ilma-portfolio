@@ -31,10 +31,15 @@ export const HYBRID_GRADER_PROMPT = {
 };
 
 function normalizeOuterQuotesAndSpaces(text) {
-  return String(text ?? '')
+  let s = String(text ?? '')
     .replace(/[“”„‟]/g, '"')
     .replace(/[‘’‚‛]/g, "'")
+    .replace(/\s+/g, ' ')
     .trim();
+  if ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"))) {
+    s = s.slice(1, -1).trim();
+  }
+  return s;
 }
 
 const CANONICAL_ACCEPT_RULES = [

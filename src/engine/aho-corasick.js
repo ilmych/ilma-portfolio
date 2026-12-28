@@ -1115,23 +1115,24 @@ function prepareQuotePlan(rawQuotes) {
 const _batchCitationCache = [];
 
 const SOURCE_NEGATION_BEFORE_MATCH_RE =
-  /(?:^|[\s([{"'“‘;,:-])(do\s+not|don't|don’t|does\s+not|doesn't|doesn’t|did\s+not|didn't|didn’t|must\s+not|mustn't|mustn’t|must\s+never|should\s+not|shouldn't|shouldn’t|should\s+never|shall\s+not|may\s+not|cannot|can't|can’t|will\s+not|won't|won’t|never|avoid|prohibited\s+from|contraindicated\s+(?:to|for|in|with)|forbidden\s+(?:to|from)|forbids?|prohibits?|banned\s+from|refrain\s+from|warn(?:s|ed|ing)?\s+against|no\s+longer|not\s+(?:permitted|allowed|authorized|advised|recommended)\s+to|not\s+to)\s*$/i;
+  /(?:^|[\s([{"'“‘;,:-])(do\s+not|don't|don’t|does\s+not|doesn't|doesn’t|did\s+not|didn't|didn’t|must\s+not(?:\s+under\s+any\s+circumstances)?(?:\s+be)?|mustn't|mustn’t|must\s+never(?:\s+be)?|should\s+not(?:\s+be)?|shouldn't|shouldn’t|should\s+never(?:\s+be)?|shall\s+not(?:\s+under\s+any\s+circumstances)?(?:\s+be)?|may\s+not(?:\s+be)?|cannot(?:\s+be)?|can't|can’t|will\s+not(?:\s+be)?|won't|won’t|is\s+not\s+to(?:\s+be)?|are\s+not\s+to(?:\s+be)?|not\s+to(?:\s+be)?|never(?:\s+be)?|avoid|stop\s+taking|discontinue|prohibited\s+from|contraindicated\s+(?:to|for|in|with)|forbidden\s+(?:to|from)|forbids?|prohibits?|banned\s+from|refrain\s+from|warn(?:s|ed|ing)?\s+against|no\s+longer|not\s+(?:permitted|allowed|authorized|advised|recommended)\s+to)\s*$/i;
 
 const QUOTE_STARTS_NEGATED_RE =
-  /^(?:do\s+not|don't|don’t|does\s+not|doesn't|doesn’t|did\s+not|didn't|didn’t|must\s+not|mustn't|mustn’t|should\s+not|shouldn't|shouldn’t|shall\s+not|may\s+not|cannot|can't|can’t|will\s+not|won't|won’t|never|not|no|avoid|prohibit|contraindicat|forbid|ban|refrain)\b/i;
+  /^(?:do\s+not|don't|don’t|does\s+not|doesn't|doesn’t|did\s+not|didn't|didn’t|must\s+not|mustn't|mustn’t|should\s+not|shouldn't|shouldn’t|shall\s+not|may\s+not|cannot|can't|can’t|will\s+not|won't|won’t|never|not|no|avoid|stop\s+taking|discontinue|prohibit|contraindicat|forbid|ban|refrain|neither|under\s+no\s+circumstances)\b/i;
 
 function getImmediateSourceNegation(haystack, start) {
   if (start <= 0) return '';
-  const lookbackStart = Math.max(0, start - 42);
+  const lookbackStart = Math.max(0, start - 68);
   const chunk = haystack.slice(lookbackStart, start);
+  const lastParaBreak = chunk.lastIndexOf('\n\n');
   const lastBreak = Math.max(
     chunk.lastIndexOf('.'),
     chunk.lastIndexOf('!'),
     chunk.lastIndexOf('?'),
     chunk.lastIndexOf(';'),
-    chunk.lastIndexOf('\n')
+    lastParaBreak === -1 ? -1 : lastParaBreak + 1
   );
-  const local = lastBreak === -1 ? chunk : chunk.slice(lastBreak + 1);
+  const local = (lastBreak === -1 ? chunk : chunk.slice(lastBreak + 1)).replace(/\s+/g, ' ');
   const m = local.match(SOURCE_NEGATION_BEFORE_MATCH_RE);
   return m ? m[1].trim() : '';
 }
