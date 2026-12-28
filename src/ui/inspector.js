@@ -1,7 +1,6 @@
 import { SPECIMENS, SANDBOX_TEMPLATES } from '../data/specimens.js';
 import { runDeterministicAudit, analyzePoolDiversity, VALID_KEYS } from '../engine/qc-engine.js';
 import { clear, el, buildHighlightedText } from './dom.js';
-import { renderEnzymeTrialChart } from './visual-diagrams.js';
 
 const OPTION_KEYS = ['A', 'B', 'C', 'D'];
 
@@ -15,10 +14,16 @@ function capFirst(word) {
 }
 
 function autoSizeTextarea(ta) {
-  if (!ta || (typeof CSS !== 'undefined' && CSS.supports?.('field-sizing', 'content'))) return;
+  if (!ta) return;
+  const maxH = ta.classList.contains('input-area-sm') ? 220 : 320;
+  if (ta.value.length > 2500) {
+    const cap = `${maxH}px`;
+    if (ta.style.height !== cap) ta.style.height = cap;
+    return;
+  }
   ta.style.height = 'auto';
   if (ta.scrollHeight > 0) {
-    ta.style.height = `${ta.scrollHeight + 4}px`;
+    ta.style.height = `${Math.min(ta.scrollHeight + 4, maxH)}px`;
   }
 }
 
@@ -28,24 +33,52 @@ function verdictPill(audit) {
       cls: 'pill-pass',
       text:
         audit.skippedCount > 0
-          ? `Pass (${audit.passedCount}/${audit.evaluatedCount} evaluated)`
+          ? `Pass (${audit.passedCount} passed, ${audit.skippedCount} skipped)`
           : `Pass (${audit.passedCount}/${audit.totalChecks} checks)`,
     };
   }
   return {
     cls: 'pill-fail',
-    text: `Fail (${audit.failedCount} defect${audit.failedCount === 1 ? '' : 's'})`,
+    text: `Fail (${audit.failedCount} check${audit.failedCount === 1 ? '' : 's'} failed)`,
   };
 }
 
-function renderOptionsList(item, { rivalKey = null, keyLabel = null } = {}) {
+function stagePill(status) {
+  if (status === 'blocked') return { cls: 'pill-blocked', text: 'Blocked' };
+  if (status === 'fail') return { cls: 'pill-fail', text: 'Fail' };
+  if (status === 'warn') return { cls: 'pill-warn', text: 'Warning' };
+  return { cls: 'pill-pass', text: 'Pass' };
+}
+
+function renderOptionsList(item, { supportedKeys = null, neutralKey = false, keyLabel = null } = {}) {
   const list = el('ul', { className: 'options-list' });
   const key = String(item?.correctKey || '').toUpperCase();
+  const supportedSet = supportedKeys ? new Set(supportedKeys) : null;
+
   for (const k of OPTION_KEYS) {
     const text = item?.options?.[k] || '';
     const isKey = k === key;
-    const isRival = rivalKey && k === rivalKey;
-    const rowCls = `option-row${isKey ? ' is-key' : ''}${isRival ? ' is-rival' : ''}`;
+    const isSupported = supportedSet ? supportedSet.has(k) : false;
+
+    let rowCls = 'option-row';
+    if (supportedSet) {
+      if (isSupported) rowCls += ' is-supported';
+    } else if (isKey) {
+      rowCls += neutralKey ? ' is-neutral-key' : ' is-key';
+    }
+
+    let tagNode = null;
+    if (supportedSet) {
+      if (isKey && isSupported) {
+        tagNode = el('span', { className: 'option-tag tag-neutral' }, 'Draft key · supported');
+      } else if (isSupported) {
+        tagNode = el('span', { className: 'option-tag tag-neutral' }, 'Also supported');
+      } else if (isKey) {
+        tagNode = el('span', { className: 'option-tag tag-neutral' }, keyLabel || `Key ${k}`);
+      }
+    } else if (isKey) {
+      tagNode = el('span', { className: `option-tag ${neutralKey ? 'tag-neutral' : 'tag-key'}` }, keyLabel || `Key ${k}`);
+    }
 
     list.appendChild(
       el(
@@ -53,95 +86,179 @@ function renderOptionsList(item, { rivalKey = null, keyLabel = null } = {}) {
         { className: rowCls },
         el('span', { className: 'option-letter' }, k),
         el('span', { className: 'option-text' }, text),
-        isKey
-          ? el('span', { className: 'option-tag tag-key' }, keyLabel || `Key ${k}`)
-          : isRival
-            ? el('span', { className: 'option-tag tag-rival' }, 'Rival pick (2/3)')
-            : null
+        tagNode
       )
     );
   }
   return list;
 }
 
-function renderCheckList(audit, { compact = false } = {}) {
+/**
+ * Maps each failing check's originating fieldIssues directly onto the matching form controls.
+ * Falls back to fallbackField when a mode omits a control (e.g. visual checkbox in passage-only editor).
+ */
+function mapChecksToFields(audit, availableFields) {
+  const map = new Map();
+  const seenMap = new Map();
+  const add = (field, msg) => {
+    let seen = seenMap.get(field);
+    if (!seen) {
+      seen = new Set();
+      seenMap.set(field, seen);
+      map.set(field, []);
+    }
+    if (!seen.has(msg)) {
+      seen.add(msg);
+      map.get(field).push(msg);
+    }
+  };
+
+  for (const check of audit.checks) {
+    if (check.status !== 'fail') continue;
+    for (const issue of check.fieldIssues || []) {
+      const target = availableFields.has(issue.field)
+        ? issue.field
+        : issue.fallbackField && availableFields.has(issue.fallbackField)
+          ? issue.fallbackField
+          : null;
+      if (target) add(target, issue.message);
+    }
+  }
+  return map;
+}
+
+function sameStringArray(a, b) {
+  if (a === b) return true;
+  if (!a || !b || a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
+}
+
+function sameFieldIssues(a, b) {
+  if (a === b) return true;
+  if (!a || !b || a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) {
+    const x = a[i];
+    const y = b[i];
+    if (x === y) continue;
+    if (x.field !== y.field || x.fallbackField !== y.fallbackField || x.message !== y.message) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function sameAuditRender(prev, next) {
+  if (!prev || !next) return false;
+  if (
+    prev.verdict !== next.verdict ||
+    prev.passedCount !== next.passedCount ||
+    prev.failedCount !== next.failedCount ||
+    prev.skippedCount !== next.skippedCount ||
+    prev.checks.length !== next.checks.length
+  ) {
+    return false;
+  }
+  for (let i = 0; i < prev.checks.length; i += 1) {
+    const a = prev.checks[i];
+    const b = next.checks[i];
+    if (a === b) continue;
+    if (
+      a.id !== b.id ||
+      a.status !== b.status ||
+      a.severity !== b.severity ||
+      a.summary !== b.summary ||
+      !sameStringArray(a.evidence || [], b.evidence || []) ||
+      !sameFieldIssues(a.fieldIssues || [], b.fieldIssues || [])
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function renderCheckRow(check) {
+  const pillCls =
+    check.status === 'fail'
+      ? 'pill-fail'
+      : check.status === 'skip'
+        ? 'pill-skip'
+        : 'pill-pass';
+  const pillText =
+    check.status === 'fail'
+      ? `${capFirst(check.severity)} fail`
+      : check.status === 'skip'
+        ? 'Skipped'
+        : 'Pass';
+
+  return el(
+    'div',
+    {
+      className: `check-row ${check.status === 'fail' ? 'is-fail' : ''}`,
+      dataset: { checkId: check.id, status: check.status },
+    },
+    el(
+      'div',
+      { className: 'check-row-head' },
+      el('span', { className: 'check-name' }, check.name),
+      el('span', { className: `status-pill ${pillCls}` }, pillText)
+    ),
+    el('p', { className: 'check-detail' }, check.summary),
+    check.evidence?.length
+      ? el(
+          'ul',
+          { className: 'check-evidence' },
+          check.evidence.map((ev) => el('li', {}, ev))
+        )
+      : null
+  );
+}
+
+function renderCheckList(audit, { collapsePassing = false, showBar = true } = {}) {
   const wrapper = el('div', { className: 'field-grid' });
   const pill = verdictPill(audit);
 
-  wrapper.appendChild(
-    el(
-      'div',
-      { className: 'diag-bar' },
-      el('span', { className: `status-pill ${pill.cls}`, dataset: { testid: 'live-verdict-stamp' } }, pill.text),
+  if (showBar) {
+    wrapper.appendChild(
       el(
         'div',
-        { className: 'diag-metrics' },
-        el('span', {}, `${audit.elapsedMs} ms`),
-        el('span', {}, '0 LLM tokens'),
-        el('span', {}, '$0.00')
-      )
-    )
-  );
-
-  const statusRank = { fail: 0, skip: 1, pass: 2 };
-  const ordered = [...audit.checks].sort((a, b) => statusRank[a.status] - statusRank[b.status]);
-
-  const list = el('div', { className: 'check-list' });
-  for (const check of ordered) {
-    if (compact && check.status === 'pass' && check.id !== 'DET-01' && check.id !== 'DET-04' && check.id !== 'DET-07') {
-      continue;
-    }
-    const pillCls =
-      check.status === 'fail'
-        ? 'pill-fail'
-        : check.status === 'skip'
-          ? 'pill-skip'
-          : 'pill-pass';
-    const pillText =
-      check.status === 'fail'
-        ? `${capFirst(check.severity)} fail`
-        : check.status === 'skip'
-          ? 'Skipped'
-          : 'Pass';
-
-    list.appendChild(
-      el(
-        'div',
-        {
-          className: `check-row ${check.status === 'fail' ? 'is-fail' : ''}`,
-          dataset: { checkId: check.id, status: check.status },
-        },
-        el(
-          'div',
-          { className: 'check-row-head' },
-          el('code', { className: 'check-id' }, check.id),
-          el('span', { className: 'check-name' }, check.name),
-          el('span', { className: `status-pill ${pillCls}` }, pillText)
-        ),
-        el('p', { className: 'check-detail' }, check.summary),
-        check.evidence?.length
-          ? el(
-              'ul',
-              { className: 'check-evidence' },
-              check.evidence.map((ev) => el('li', {}, ev))
-            )
-          : null
+        { className: 'diag-bar' },
+        el('span', { className: `status-pill ${pill.cls}`, dataset: { testid: 'live-verdict-stamp' } }, pill.text),
+        el('span', { className: 'mono-meta' }, 'Runs locally in this tab')
       )
     );
   }
-  wrapper.appendChild(list);
+
+  const failures = audit.checks.filter((c) => c.status === 'fail');
+  const rest = audit.checks.filter((c) => c.status !== 'fail');
+
+  if (collapsePassing && failures.length > 0) {
+    wrapper.appendChild(el('div', { className: 'check-list' }, failures.map(renderCheckRow)));
+    if (rest.length) {
+      wrapper.appendChild(
+        el(
+          'details',
+          { className: 'checks-disclosure' },
+          el('summary', {}, `Show all checks (${audit.passedCount} passed, ${audit.skippedCount} skipped)`),
+          el('div', { className: 'check-list' }, rest.map(renderCheckRow))
+        )
+      );
+    }
+    return wrapper;
+  }
+
+  const statusRank = { fail: 0, skip: 1, pass: 2 };
+  const ordered = [...audit.checks].sort((a, b) => statusRank[a.status] - statusRank[b.status]);
+  wrapper.appendChild(el('div', { className: 'check-list' }, ordered.map(renderCheckRow)));
   return wrapper;
 }
 
 function renderPipelineStages(stages) {
   const list = el('div', { className: 'check-list' });
   for (const st of stages) {
-    const pillCls =
-      st.status === 'fail'
-        ? 'pill-fail'
-        : st.status === 'warn'
-          ? 'pill-warn'
-          : 'pill-pass';
+    const p = stagePill(st.status);
     list.appendChild(
       el(
         'div',
@@ -149,9 +266,9 @@ function renderPipelineStages(stages) {
         el(
           'div',
           { className: 'check-row-head' },
-          el('span', { className: 'check-id' }, st.layer),
           el('span', { className: 'check-name' }, st.name),
-          el('span', { className: `status-pill ${pillCls}` }, capFirst(st.status))
+          el('span', { className: 'check-id' }, st.layer),
+          el('span', { className: `status-pill ${p.cls}` }, p.text)
         ),
         el('p', { className: 'check-detail' }, st.note)
       )
@@ -171,11 +288,10 @@ function renderCaseHeader(specimen, { headlineNode = null, pillNode = null } = {
         'div',
         { className: 'case-meta' },
         el('span', {}, specimen.subject),
-        el('span', {}, specimen.runMode),
-        specimen.layerCaught ? el('span', {}, specimen.layerCaught) : null
+        el('span', {}, specimen.runMode)
       ),
       headlineNode || el('h3', { className: 'case-headline' }, specimen.headline),
-      el('p', { className: 'case-why' }, specimen.whyItMatters)
+      specimen.whyItMatters ? el('p', { className: 'case-why' }, specimen.whyItMatters) : null
     ),
     pillNode || el('span', { className: 'status-pill pill-fail' }, specimen.verdictLabel || 'Fail')
   );
@@ -183,15 +299,25 @@ function renderCaseHeader(specimen, { headlineNode = null, pillNode = null } = {
 
 /**
  * Mount the QC checker workbench with accessible tablist navigation.
+ * Applies ARIA tablist/tabpanel semantics dynamically once mounted.
  */
 export function mountInspector(tabsRoot, stageRoot) {
+  if (!tabsRoot || !stageRoot) return { selectTab: () => {} };
+
+  const editableSpecimen = SPECIMENS.find((s) => s.id === 'case-04-editable');
   const state = {
     activeTab: SPECIMENS[0].id,
-    multimodalMode: false,
-    editableDraft: deepClone(SPECIMENS.find((s) => s.id === 'case-04-editable').item),
+    editableDraft: deepClone(editableSpecimen.item),
+    exampleDraft: deepClone(editableSpecimen.fixedItem),
+    viewingExample: false,
     sandboxItem: deepClone(SANDBOX_TEMPLATES.broken.item),
     sandboxStatusMsg: '',
   };
+
+  tabsRoot.setAttribute('role', 'tablist');
+  tabsRoot.setAttribute('aria-label', 'QC cases');
+  stageRoot.setAttribute('role', 'tabpanel');
+  stageRoot.setAttribute('tabindex', '0');
 
   const tabs = [
     ...SPECIMENS.map((s) => ({
@@ -207,11 +333,15 @@ export function mountInspector(tabsRoot, stageRoot) {
   const tabButtons = new Map();
 
   function selectTab(tabId, { moveFocus = false } = {}) {
+    if (!tabButtons.has(tabId)) return;
     state.activeTab = tabId;
     for (const [id, btn] of tabButtons.entries()) {
       const selected = id === tabId;
       btn.setAttribute('aria-selected', String(selected));
       btn.setAttribute('tabindex', selected ? '0' : '-1');
+      if (selected && typeof btn.scrollIntoView === 'function') {
+        btn.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }
     }
     stageRoot.setAttribute('aria-labelledby', `tab-${tabId}`);
     if (moveFocus) {
@@ -253,21 +383,309 @@ export function mountInspector(tabsRoot, stageRoot) {
   });
   stageRoot.setAttribute('aria-labelledby', `tab-${state.activeTab}`);
 
+  function renderFieldErrorNodes(errorSlots, fieldErrorMap, inputRefs) {
+    for (const [fieldKey, errNode] of errorSlots.entries()) {
+      const msgs = fieldErrorMap.get(fieldKey) || [];
+      if (sameStringArray(errNode._lastMsgs, msgs)) continue;
+      errNode._lastMsgs = msgs;
+      const inputEl = inputRefs.get(fieldKey);
+      clear(errNode);
+      if (msgs.length) {
+        for (const msg of msgs) {
+          errNode.appendChild(el('span', {}, msg));
+        }
+        errNode.hidden = false;
+        if (inputEl) {
+          inputEl.setAttribute('aria-invalid', 'true');
+          inputEl.setAttribute('aria-describedby', errNode.id);
+        }
+      } else {
+        errNode.hidden = true;
+        if (inputEl) {
+          inputEl.removeAttribute('aria-invalid');
+          inputEl.removeAttribute('aria-describedby');
+        }
+      }
+    }
+  }
+
+  function renderFeedbackFields(mount, targetObj, idPrefix, onChange, errorSlots, inputRefs) {
+    clear(mount);
+    for (const k of OPTION_KEYS) {
+      errorSlots.delete(`fb-${k}`);
+      inputRefs.delete(`fb-${k}`);
+    }
+    const key = String(targetObj.correctKey || '').toUpperCase();
+    const distractorKeys = OPTION_KEYS.filter((k) => k !== key);
+    if (!targetObj.feedback || typeof targetObj.feedback !== 'object') {
+      targetObj.feedback = {};
+    }
+    const grid = el('div', { className: 'feedback-grid-3' });
+    for (const k of distractorKeys) {
+      const errId = `${idPrefix}-err-fb-${k}`;
+      const errNode = el('p', { className: 'field-error', id: errId, hidden: true }, '');
+      const ta = el('textarea', {
+        className: 'input-area-sm',
+        id: `${idPrefix}-fb-${k}`,
+        rows: '3',
+        spellcheck: 'false',
+        placeholder: `Feedback when a student picks ${k}`,
+        value: targetObj.feedback[k] || '',
+        onInput: (e) => {
+          targetObj.feedback[k] = e.target.value;
+          autoSizeTextarea(e.target);
+          onChange();
+        },
+      });
+      errorSlots.set(`fb-${k}`, errNode);
+      inputRefs.set(`fb-${k}`, ta);
+      grid.appendChild(
+        el(
+          'div',
+          { className: 'field-wrap' },
+          el('label', { className: 'field-label', for: `${idPrefix}-fb-${k}` }, `Option ${k} feedback`),
+          ta,
+          errNode
+        )
+      );
+    }
+    mount.appendChild(grid);
+    mount.querySelectorAll('textarea').forEach((ta) => autoSizeTextarea(ta));
+  }
+
+  function renderEditableWorkbench(specimen) {
+    const activeDoc = () => (state.viewingExample ? state.exampleDraft : state.editableDraft);
+    const rightMount = el('div', { className: 'case-right', id: 'editor-results' });
+    const feedbackMount = el('div', {});
+    const guidanceMount = el('div', {});
+    const liveStatusPill = el(
+      'span',
+      { className: 'status-pill pill-fail', role: 'status', 'aria-live': 'polite', dataset: { testid: 'editor-live-status' } },
+      ''
+    );
+
+    const errorSlots = new Map();
+    const inputRefs = new Map();
+    let lastStatusAnnouncement = '';
+    let lastRenderedEditAudit = null;
+
+    const toggleExampleBtn = el(
+      'button',
+      {
+        type: 'button',
+        className: 'btn btn-dark',
+        dataset: { testid: 'btn-autofix' },
+        onClick: () => {
+          if (!state.viewingExample) {
+            state.exampleDraft = deepClone(specimen.fixedItem);
+            state.viewingExample = true;
+          } else {
+            state.viewingExample = false;
+          }
+          renderStage();
+          stageRoot.querySelector('[data-testid="btn-autofix"]')?.focus();
+        },
+      },
+      state.viewingExample ? 'Back to my draft' : 'Show corrected example'
+    );
+
+    function refreshAuditOnly() {
+      const current = activeDoc();
+      const audit = runDeterministicAudit(current);
+      if (sameAuditRender(lastRenderedEditAudit, audit)) return;
+      lastRenderedEditAudit = audit;
+
+      const fieldErrorMap = mapChecksToFields(audit, new Set(errorSlots.keys()));
+      renderFieldErrorNodes(errorSlots, fieldErrorMap, inputRefs);
+
+      clear(rightMount);
+      rightMount.appendChild(el('span', { className: 'mono-label' }, 'Results'));
+      rightMount.appendChild(renderCheckList(audit));
+
+      const pill = verdictPill(audit);
+      liveStatusPill.className = `status-pill ${pill.cls}`;
+      if (pill.text !== lastStatusAnnouncement) {
+        liveStatusPill.textContent = pill.text;
+        lastStatusAnnouncement = pill.text;
+      }
+
+      clear(guidanceMount);
+      const failingChecks = audit.checks.filter((c) => c.status === 'fail');
+      if (failingChecks.length > 0) {
+        guidanceMount.appendChild(
+          el(
+            'div',
+            { className: 'note-callout' },
+            `Remaining checks to fix: ${failingChecks.map((c) => c.name.toLowerCase()).join(', ')}.`
+          )
+        );
+      }
+    }
+
+    const header = el(
+      'div',
+      { className: 'case-header case-header-compact' },
+      el(
+        'div',
+        { className: 'editor-head-row' },
+        el('span', { className: 'mono-label' }, specimen.subject),
+        liveStatusPill,
+        el('a', { className: 'jump-results-link', href: '#editor-results' }, 'See all checks')
+      ),
+      el(
+        'div',
+        { className: 'toolbar-actions' },
+        toggleExampleBtn,
+        el(
+          'button',
+          {
+            type: 'button',
+            className: 'btn',
+            dataset: { testid: 'btn-reset-broken' },
+            onClick: () => {
+              state.editableDraft = deepClone(specimen.item);
+              state.viewingExample = false;
+              renderStage();
+              stageRoot.querySelector('[data-testid="btn-reset-broken"]')?.focus();
+            },
+          },
+          'Reset original'
+        )
+      )
+    );
+
+    const form = el('div', { className: 'field-grid' });
+
+    if (state.viewingExample) {
+      form.appendChild(
+        el(
+          'p',
+          { className: 'example-banner', dataset: { testid: 'example-banner' } },
+          'Viewing corrected example. Your draft is saved until you click "Back to my draft".'
+        )
+      );
+    }
+
+    const addField = (parent, fieldKey, labelText, inputEl, extraWrapCls = 'field-wrap') => {
+      const errId = `edit-err-${fieldKey}`;
+      const errNode = el('p', { className: 'field-error', id: errId, hidden: true }, '');
+      errorSlots.set(fieldKey, errNode);
+      inputRefs.set(fieldKey, inputEl);
+      parent.appendChild(
+        el(
+          'div',
+          { className: extraWrapCls },
+          el('label', { className: 'field-label', for: inputEl.id }, labelText),
+          inputEl,
+          errNode
+        )
+      );
+    };
+
+    const currentDoc = activeDoc();
+
+    const stemTa = el('textarea', {
+      className: 'input-area',
+      id: 'edit-stem',
+      spellcheck: 'false',
+      value: currentDoc.stem,
+      onInput: (e) => {
+        activeDoc().stem = e.target.value;
+        autoSizeTextarea(e.target);
+        refreshAuditOnly();
+      },
+    });
+    addField(form, 'stem', 'Question stem', stemTa);
+
+    const passageTa = el('textarea', {
+      className: 'input-area',
+      id: 'edit-passage',
+      spellcheck: 'false',
+      placeholder: 'Attach the source passage so quoted text and passage references can be verified.',
+      value: currentDoc.passage,
+      onInput: (e) => {
+        activeDoc().passage = e.target.value;
+        autoSizeTextarea(e.target);
+        refreshAuditOnly();
+      },
+    });
+    addField(form, 'passage', 'Passage excerpt', passageTa);
+
+    const keySelect = el(
+      'select',
+      {
+        className: 'input-select',
+        id: 'edit-key',
+        onChange: (e) => {
+          activeDoc().correctKey = e.target.value;
+          lastRenderedEditAudit = null;
+          renderFeedbackFields(feedbackMount, activeDoc(), 'edit', refreshAuditOnly, errorSlots, inputRefs);
+          refreshAuditOnly();
+        },
+      },
+      [...VALID_KEYS].map((k) => el('option', { value: k }, `Choice ${k}`))
+    );
+    keySelect.value = currentDoc.correctKey;
+    addField(form, 'key', 'Keyed answer', keySelect);
+
+    const optGrid = el('div', { className: 'field-row-2' });
+    for (const k of OPTION_KEYS) {
+      const optTa = el('textarea', {
+        className: 'input-area-sm',
+        id: `edit-opt-${k}`,
+        rows: '3',
+        spellcheck: 'false',
+        value: currentDoc.options[k] || '',
+        onInput: (e) => {
+          activeDoc().options[k] = e.target.value;
+          autoSizeTextarea(e.target);
+          refreshAuditOnly();
+        },
+      });
+      addField(optGrid, `opt-${k}`, `Option ${k}`, optTa);
+    }
+    form.appendChild(optGrid);
+
+    const rationaleTa = el('textarea', {
+      className: 'input-area',
+      id: 'edit-rationale',
+      spellcheck: 'false',
+      value: currentDoc.rationale,
+      onInput: (e) => {
+        activeDoc().rationale = e.target.value;
+        autoSizeTextarea(e.target);
+        refreshAuditOnly();
+      },
+    });
+    addField(form, 'rationale', 'Answer rationale', rationaleTa);
+
+    renderFeedbackFields(feedbackMount, currentDoc, 'edit', refreshAuditOnly, errorSlots, inputRefs);
+    form.appendChild(feedbackMount);
+    form.appendChild(guidanceMount);
+
+    refreshAuditOnly();
+    return el(
+      'div',
+      {},
+      header,
+      el('div', { className: 'case-body' }, el('div', { className: 'case-left' }, form), rightMount)
+    );
+  }
+
   function renderCase01(specimen) {
     const audit = runDeterministicAudit(specimen.item);
     const sib = specimen.item.siblings[0];
     const primaryAlone = runDeterministicAudit({ ...specimen.item, siblings: [] });
     const siblingAlone = runDeterministicAudit(sib);
     const bothPassAlone = primaryAlone.verdict === 'pass' && siblingAlone.verdict === 'pass';
-    const pill = verdictPill(audit);
 
     const liveStages = [
       {
-        layer: 'Layer 0',
-        name: 'Single-item checks (run live on both items)',
+        layer: 'Single-item',
+        name: 'Each item checked alone (live)',
         status: bothPassAlone ? 'pass' : 'fail',
         note: bothPassAlone
-          ? `${specimen.item.id} passes ${primaryAlone.passedCount}/${primaryAlone.evaluatedCount} and ${sib.id} passes ${siblingAlone.passedCount}/${siblingAlone.evaluatedCount} evaluated checks in isolation with verified quotes.`
+          ? `${specimen.item.id} passes ${primaryAlone.passedCount}/${primaryAlone.evaluatedCount} and ${sib.id} passes ${siblingAlone.passedCount}/${siblingAlone.evaluatedCount} evaluated checks in isolation.`
           : 'One or more items failed single-item checks.',
       },
       ...specimen.pipelineStages,
@@ -279,292 +697,84 @@ export function mountInspector(tabsRoot, stageRoot) {
       el(
         'div',
         { className: 'panel-box' },
-        el(
-          'div',
-          { className: 'panel-head' },
-          el('span', { className: 'mono-label' }, specimen.sourceTitle),
-          el('span', { className: 'mono-meta' }, 'Shared quoted sentence')
-        ),
+        el('div', { className: 'panel-head' }, el('span', { className: 'mono-label' }, specimen.sourceTitle)),
         el('p', { className: 'passage-text' }, buildHighlightedText(specimen.sourceExcerpt, specimen.highlightedSpan))
       ),
       el(
         'div',
-        { className: 'item-card is-pass-card' },
+        { className: 'compare-keys-grid' },
         el(
           'div',
-          { className: 'item-card-head' },
-          el('span', { className: 'mono-label' }, `Item A, ${specimen.item.id}`),
+          { className: 'key-compare-item' },
           el(
             'div',
-            { className: 'item-badges' },
-            el(
-              'span',
-              { className: `status-pill ${primaryAlone.verdict === 'pass' ? 'pill-pass' : 'pill-fail'}` },
-              `Solo ${primaryAlone.passedCount}/${primaryAlone.evaluatedCount}`
-            ),
-            el('span', { className: 'status-pill pill-pass' }, `Key ${specimen.item.correctKey}`)
-          )
+            { className: 'item-card-head' },
+            el('span', { className: 'mono-val' }, specimen.item.id),
+            el('span', { className: 'status-pill pill-neutral' }, `Published key ${specimen.item.correctKey}`)
+          ),
+          el('p', { className: 'key-compare-answer' }, specimen.item.options[specimen.item.correctKey]),
+          el('span', { className: 'mono-meta' }, `Solo ${primaryAlone.passedCount}/${primaryAlone.evaluatedCount} passed`)
         ),
-        el('p', { className: 'item-stem' }, specimen.item.stem),
-        renderOptionsList(specimen.item),
-        el('p', { className: 'item-rationale' }, buildHighlightedText(specimen.item.rationale, specimen.highlightedSpan))
+        el(
+          'div',
+          { className: 'key-compare-item' },
+          el(
+            'div',
+            { className: 'item-card-head' },
+            el('span', { className: 'mono-val' }, sib.id),
+            el('span', { className: 'status-pill pill-neutral' }, `Draft key ${sib.correctKey}`)
+          ),
+          el('p', { className: 'key-compare-answer' }, sib.options[sib.correctKey]),
+          el('span', { className: 'mono-meta' }, `Solo ${siblingAlone.passedCount}/${siblingAlone.evaluatedCount} passed`)
+        )
       ),
       el(
-        'div',
-        { className: 'item-card is-fail-card' },
+        'details',
+        { className: 'checks-disclosure' },
+        el('summary', {}, 'Show full questions and all choices'),
         el(
           'div',
-          { className: 'item-card-head' },
-          el('span', { className: 'mono-label', style: 'color: var(--fail)' }, `Sibling B, ${sib.id}`),
+          { className: 'field-grid', style: 'margin-top:0.75rem' },
           el(
             'div',
-            { className: 'item-badges' },
-            el(
-              'span',
-              { className: `status-pill ${siblingAlone.verdict === 'pass' ? 'pill-pass' : 'pill-fail'}` },
-              `Solo ${siblingAlone.passedCount}/${siblingAlone.evaluatedCount}`
-            ),
-            el('span', { className: 'status-pill pill-fail' }, `Key ${sib.correctKey}`)
+            { className: 'item-card' },
+            el('div', { className: 'item-card-head' }, el('span', { className: 'mono-val' }, specimen.item.id)),
+            el('p', { className: 'item-stem' }, specimen.item.stem),
+            renderOptionsList(specimen.item, { neutralKey: true, keyLabel: `Published key ${specimen.item.correctKey}` }),
+            el('p', { className: 'item-rationale' }, specimen.item.rationale)
+          ),
+          el(
+            'div',
+            { className: 'item-card' },
+            el('div', { className: 'item-card-head' }, el('span', { className: 'mono-val' }, sib.id)),
+            el('p', { className: 'item-stem' }, sib.stem),
+            renderOptionsList(sib, { neutralKey: true, keyLabel: `Draft key ${sib.correctKey}` }),
+            el('p', { className: 'item-rationale' }, sib.rationale)
           )
-        ),
-        el('p', { className: 'item-stem' }, sib.stem),
-        renderOptionsList(sib),
-        el('p', { className: 'item-rationale' }, buildHighlightedText(sib.rationale, specimen.highlightedSpan))
+        )
       )
     );
 
     const right = el(
       'div',
       { className: 'case-right' },
-      el('span', { className: 'mono-label' }, 'Live deterministic check'),
-      renderCheckList(audit, { compact: true }),
-      el('span', { className: 'mono-label', style: 'margin-top:0.35rem' }, 'Pipeline trace'),
-      renderPipelineStages(liveStages)
-    );
-
-    return el(
-      'div',
-      {},
-      renderCaseHeader(specimen, { pillNode: el('span', { className: `status-pill ${pill.cls}` }, 'Fail (DET-07 conflict)') }),
-      el('div', { className: 'case-body' }, left, right)
-    );
-  }
-
-  function renderCase02(specimen) {
-    const headerPill = el('span', { className: 'status-pill' }, '');
-    const svgWrap = el('div', { className: 'svg-stage' });
-    const rightMount = el('div', { className: 'case-right' });
-
-    const textOnlyBtn = el(
-      'button',
-      {
-        type: 'button',
-        className: 'mode-btn',
-        dataset: { testid: 'mode-text-only' },
-        onClick: () => {
-          state.multimodalMode = false;
-          syncModeUI();
-        },
-      },
-      'Text-only judge'
-    );
-
-    const multimodalBtn = el(
-      'button',
-      {
-        type: 'button',
-        className: 'mode-btn mode-mm',
-        dataset: { testid: 'mode-multimodal' },
-        onClick: () => {
-          state.multimodalMode = true;
-          syncModeUI();
-        },
-      },
-      'Multimodal verifier'
-    );
-
-    const compareRows = [
-      { trial: 'T1', claimed: '14', chart: '14', mismatch: false },
-      { trial: 'T2', claimed: 'rising', chart: '22', mismatch: false },
-      { trial: 'T3', claimed: 'rising', chart: '16', mismatch: true },
-      { trial: 'T4', claimed: '24', chart: '11', mismatch: true },
-    ];
-
-    function buildCompareTable(mm) {
-      const table = el(
-        'table',
-        { className: 'chart-compare-table' },
-        el(
-          'thead',
-          {},
-          el('tr', {}, el('th', {}, 'Trial'), el('th', {}, 'Claimed'), el('th', {}, 'Chart'))
-        ),
-        el(
-          'tbody',
-          {},
-          compareRows.map((row) =>
-            el(
-              'tr',
-              { className: mm && row.mismatch ? 'is-mismatch-row' : '' },
-              el('td', { className: 'mono-val' }, row.trial),
-              el('td', {}, row.claimed),
-              el('td', { className: mm && row.mismatch ? 'is-mismatch-val' : '' }, row.chart)
-            )
-          )
-        )
-      );
-
-      return el(
-        'div',
-        { className: `chart-compare-panel ${mm ? 'is-mm-fail' : ''}` },
-        el('span', { className: 'mono-label' }, 'Claimed vs. drawn'),
-        table,
-        el(
-          'div',
-          { className: 'chart-compare-foot' },
-          el('strong', {}, mm ? 'T4 delta: -13 μmol/min' : 'Peak: T2 (22)'),
-          el('span', {}, mm ? 'T2->T4 declining' : 'T4 drawn: 11')
-        )
-      );
-    }
-
-    function syncModeUI() {
-      const mm = state.multimodalMode;
-      const verdict = mm ? specimen.multimodalVerdict : specimen.textOnlyVerdict;
-      const pillCls = mm ? 'pill-fail' : 'pill-warn';
-
-      textOnlyBtn.setAttribute('aria-pressed', String(!mm));
-      multimodalBtn.setAttribute('aria-pressed', String(mm));
-
-      headerPill.className = `status-pill ${pillCls}`;
-      headerPill.textContent = verdict.badge;
-
-      clear(svgWrap);
-      svgWrap.className = `svg-stage ${mm ? 'is-mm-border' : ''}`;
-      svgWrap.appendChild(
-        el(
-          'div',
-          { className: 'figure-bar' },
-          el(
-            'span',
-            { className: 'mono-label', dataset: { testid: 'chart-caption' } },
-            'Enzyme catalysis rate (μmol/min), FIG-SCI-07.svg'
-          ),
-          el(
-            'span',
-            { className: `status-pill ${mm ? 'pill-fail' : 'pill-warn'}`, dataset: { testid: 'chart-mode-badge' } },
-            mm ? 'Vision: 2 defects' : 'Text only: image unseen'
-          )
-        )
-      );
-
-      svgWrap.appendChild(
-        el(
-          'div',
-          { className: 'case02-figure-grid' },
-          el('div', { className: 'case02-svg-box' }, renderEnzymeTrialChart(mm)),
-          buildCompareTable(mm)
-        )
-      );
-
-      svgWrap.appendChild(
-        el(
-          'div',
-          { className: `figure-foot-banner ${mm ? 'is-fail-banner' : ''}` },
-          mm
-            ? 'Defects: T4 drawn 11 (not 24), T2->T4 trend declines'
-            : 'Rendered bars: T1 14, T2 22 (peak), T3 16, T4 11 (μmol/min)'
-        )
-      );
-
-      clear(rightMount);
-      const findingsList = el('div', { className: 'check-list' });
-      for (const f of verdict.findings) {
-        const rowPill =
-          f.status === 'fail' ? 'pill-fail' : f.status === 'warn' ? 'pill-warn' : 'pill-pass';
-        findingsList.appendChild(
-          el(
-            'div',
-            { className: `check-row ${f.status === 'fail' ? 'is-fail' : ''}` },
-            el(
-              'div',
-              { className: 'check-row-head' },
-              el('span', { className: 'check-name' }, f.label),
-              el('span', { className: `status-pill ${rowPill}` }, capFirst(f.status))
-            ),
-            el('p', { className: 'check-detail' }, f.detail)
-          )
-        );
-      }
-
-      rightMount.appendChild(
-        el('span', { className: 'mono-label' }, mm ? 'Scripted replay, multimodal verifier' : 'Scripted replay, text-only judge')
-      );
-      rightMount.appendChild(
-        el(
-          'div',
-          { className: 'diag-bar' },
-          el('span', { className: `status-pill ${pillCls}`, dataset: { testid: 'mm-verdict-stamp' } }, verdict.badge),
-          el('span', { className: 'mono-meta' }, mm ? 'Payload: JSON + rendered SVG' : 'Payload: JSON + text only')
-        )
-      );
-      rightMount.appendChild(el('p', { className: 'case-why' }, verdict.summary));
-      rightMount.appendChild(findingsList);
-      rightMount.appendChild(
-        el(
-          'div',
-          { className: 'note-callout' },
-          mm
-            ? 'Sending the rendered SVG catches the -13 μmol/min Trial 4 error and inverted trend before publish.'
-            : 'Switch to "Multimodal verifier" to see what happens when the check actually reads the plotted figure.'
-        )
-      );
-    }
-
-    const card = specimen.assessmentCard;
-    const left = el(
-      'div',
-      { className: 'case-left' },
+      el('span', { className: 'mono-label' }, 'Live check result'),
+      renderCheckList(audit, { collapsePassing: true }),
       el(
-        'div',
-        { className: 'toolbar' },
-        el('span', { className: 'mono-label' }, 'Lab figure (switch judge mode)'),
-        el('div', { className: 'mode-switch', role: 'group', 'aria-label': 'Judge modality mode' }, textOnlyBtn, multimodalBtn)
-      ),
-      svgWrap,
-      el(
-        'div',
-        { className: 'item-card' },
-        el(
-          'div',
-          { className: 'item-card-head' },
-          el('span', { className: 'mono-label' }, `Candidate item, ${card.id}`),
-          el('span', { className: 'status-pill pill-warn' }, 'Keyed A')
-        ),
-        el('p', { className: 'item-stem' }, card.stem),
-        el('p', { className: 'check-detail', style: 'margin:0 0 0.65rem' }, card.keyedAnswer),
-        el(
-          'div',
-          { className: 'kv-grid' },
-          card.claimedFields.map((f) =>
-            el(
-              'div',
-              { className: 'kv-cell' },
-              el('span', { className: 'mono-meta' }, f.key),
-              el('strong', { className: 'mono-val' }, f.value)
-            )
-          )
-        ),
-        el('p', { className: 'item-rationale' }, card.rationaleText)
+        'details',
+        { className: 'checks-disclosure' },
+        el('summary', {}, 'Show release gate trace'),
+        renderPipelineStages(liveStages)
       )
     );
 
-    syncModeUI();
     return el(
       'div',
       {},
-      renderCaseHeader(specimen, { pillNode: headerPill }),
-      el('div', { className: 'case-body' }, left, rightMount)
+      renderCaseHeader(specimen, {
+        pillNode: el('span', { className: 'status-pill pill-fail' }, 'Conflicting keys'),
+      }),
+      el('div', { className: 'case-body' }, left, right)
     );
   }
 
@@ -581,77 +791,41 @@ export function mountInspector(tabsRoot, stageRoot) {
       ),
       el(
         'div',
-        { className: 'item-card is-fail-card' },
+        { className: 'item-card' },
         el(
           'div',
           { className: 'item-card-head' },
-          el('span', { className: 'mono-label' }, `Reading item, ${specimen.item.id}`),
-          el('span', { className: 'status-pill pill-fail' }, `Keyed ${specimen.item.correctKey}`)
+          el('span', { className: 'mono-val' }, specimen.item.id),
+          el('span', { className: 'status-pill pill-neutral' }, `Draft key ${specimen.item.correctKey}`)
         ),
         el('p', { className: 'item-stem' }, specimen.item.stem),
-        renderOptionsList(specimen.item, { rivalKey: 'D', keyLabel: `Keyed ${specimen.item.correctKey}` }),
+        renderOptionsList(specimen.item, { supportedKeys: ['B', 'D'] }),
         el('p', { className: 'item-rationale' }, `Authored rationale: ${specimen.item.rationale}`)
-      ),
-      el(
-        'div',
-        { className: 'panel-box' },
-        el('div', { className: 'panel-head' }, el('span', { className: 'mono-label' }, 'Blind-solve protocol')),
+      )
+    );
+
+    const evidenceCards = el(
+      'div',
+      { className: 'check-list' },
+      specimen.supportedOptions.map((opt) =>
         el(
           'div',
-          { className: 'kv-grid' },
+          { className: 'check-row' },
           el(
             'div',
-            { className: 'kv-cell' },
-            el('span', { className: 'mono-meta' }, 'Hidden from solvers'),
-            el('strong', { className: 'mono-val' }, 'answer key + rationale')
+            { className: 'check-row-head' },
+            el('span', { className: 'check-name' }, `Choice ${opt.key} (${opt.role})`),
+            el('span', { className: 'status-pill pill-neutral' }, opt.votes)
           ),
-          el(
-            'div',
-            { className: 'kv-cell' },
-            el('span', { className: 'mono-meta' }, 'Sent to 3 families'),
-            el('strong', { className: 'mono-val' }, 'Passage + stem + A-D')
-          ),
-          el(
-            'div',
-            { className: 'kv-cell' },
-            el('span', { className: 'mono-meta' }, 'Pass bar'),
-            el('strong', { className: 'mono-val' }, '>= 2/3 match keyed B')
-          ),
-          el(
-            'div',
-            { className: 'kv-cell' },
-            el('span', { className: 'mono-meta' }, 'Observed split'),
-            el('strong', { className: 'mono-val', style: 'color:var(--fail)' }, '1/3 B vs. 2/3 D')
-          )
+          el('p', { className: 'check-detail' }, opt.evidence)
         )
       )
     );
 
-    const solversList = el('div', { className: 'solver-list' });
-    for (const s of specimen.blindSolvers) {
-      solversList.appendChild(
-        el(
-          'div',
-          { className: `solver-card ${s.matchesKey ? 'is-match' : 'is-mismatch'}` },
-          el(
-            'div',
-            { className: 'solver-head' },
-            el('strong', {}, s.solver),
-            el(
-              'span',
-              { className: `status-pill ${s.matchesKey ? 'pill-pass' : 'pill-fail'}` },
-              `Picked ${s.pick}`
-            )
-          ),
-          el('p', {}, s.reasoning)
-        )
-      );
-    }
-
     const right = el(
       'div',
       { className: 'case-right' },
-      el('span', { className: 'mono-label' }, 'Layer 0 live check (surface looks clean)'),
+      el('span', { className: 'mono-label' }, 'Local checks (live)'),
       el(
         'div',
         { className: 'diag-bar' },
@@ -659,256 +833,24 @@ export function mountInspector(tabsRoot, stageRoot) {
           'span',
           { className: `status-pill ${detAudit.verdict === 'pass' ? 'pill-pass' : 'pill-fail'}` },
           detAudit.verdict === 'pass'
-            ? `Layer 0 pass (${detAudit.passedCount}/${detAudit.evaluatedCount} evaluated)`
-            : `Layer 0 fail (${detAudit.failedCount} defects)`
-        ),
-        el('span', { className: 'mono-meta' }, `${detAudit.elapsedMs} ms, $0.00`)
+            ? `${detAudit.passedCount} passed, ${detAudit.skippedCount} skipped`
+            : `${detAudit.failedCount} failed`
+        )
       ),
-      el('span', { className: 'mono-label', style: 'margin-top:0.25rem' }, 'Layer 1, scripted 3-family blind solve'),
-      solversList,
-      el('span', { className: 'mono-label', style: 'margin-top:0.25rem' }, 'Gate verdict'),
-      renderPipelineStages(specimen.pipelineStages)
+      el('span', { className: 'mono-label' }, 'Scripted replay: both B and D are supported'),
+      evidenceCards,
+      el('p', { className: 'case-why' }, specimen.blindDisagreementNote),
+      el('span', { className: 'mono-label' }, 'Release gate'),
+      renderPipelineStages(specimen.pipelineStages),
+      el(
+        'details',
+        { className: 'checks-disclosure' },
+        el('summary', {}, 'Show all local checks'),
+        renderCheckList(detAudit, { showBar: false })
+      )
     );
 
     return el('div', {}, renderCaseHeader(specimen), el('div', { className: 'case-body' }, left, right));
-  }
-
-  function renderFeedbackFields(mount, targetObj, idPrefix, onChange) {
-    clear(mount);
-    const key = String(targetObj.correctKey || '').toUpperCase();
-    const distractorKeys = OPTION_KEYS.filter((k) => k !== key);
-    if (!targetObj.feedback || typeof targetObj.feedback !== 'object') {
-      targetObj.feedback = {};
-    }
-    const grid = el('div', { className: 'feedback-grid-3' });
-    for (const k of distractorKeys) {
-      grid.appendChild(
-        el(
-          'div',
-          {},
-          el('label', { className: 'field-label', for: `${idPrefix}-fb-${k}` }, `Option ${k} feedback (DET-09)`),
-          el('textarea', {
-            className: 'input-area-sm',
-            id: `${idPrefix}-fb-${k}`,
-            rows: '3',
-            placeholder: `Feedback when a student picks ${k}`,
-            value: targetObj.feedback[k] || '',
-            onInput: (e) => {
-              targetObj.feedback[k] = e.target.value;
-              onChange();
-            },
-          })
-        )
-      );
-    }
-    mount.appendChild(grid);
-  }
-
-  function renderEditableWorkbench(specimen) {
-    const rightMount = el('div', { className: 'case-right' });
-    const feedbackMount = el('div', {});
-    const headerPill = el('span', { className: 'status-pill pill-fail' }, '');
-    const headlineNode = el('h3', { className: 'case-headline' }, '');
-
-    function refreshAuditOnly() {
-      const audit = runDeterministicAudit(state.editableDraft);
-      clear(rightMount);
-      rightMount.appendChild(el('span', { className: 'mono-label' }, 'Live deterministic engine (updates as you type)'));
-      rightMount.appendChild(renderCheckList(audit));
-
-      const pill = verdictPill(audit);
-      headerPill.className = `status-pill ${pill.cls}`;
-      headerPill.textContent = pill.text;
-
-      headlineNode.textContent =
-        audit.failedCount > 0
-          ? `${audit.failedCount} assessment defect${audit.failedCount === 1 ? '' : 's'} caught live. Edit any field or apply the fix below.`
-          : audit.skippedCount > 0
-            ? `All ${audit.evaluatedCount} evaluated checks pass (${audit.skippedCount} skipped). Reset to see the broken draft again.`
-            : `All ${audit.evaluatedCount} evaluated checks pass. Reset to see the broken draft again.`;
-    }
-
-    const form = el('div', { className: 'field-grid' });
-    form.appendChild(
-      el(
-        'div',
-        { className: 'toolbar' },
-        el('span', { className: 'mono-label' }, `Draft item, ${state.editableDraft.id}`),
-        el(
-          'div',
-          { className: 'toolbar-actions' },
-          el(
-            'button',
-            {
-              type: 'button',
-              className: 'btn btn-dark',
-              dataset: { testid: 'btn-autofix' },
-              onClick: () => {
-                state.editableDraft = deepClone(specimen.fixedItem);
-                renderStage();
-                stageRoot.querySelector('[data-testid="btn-autofix"]')?.focus();
-              },
-            },
-            'Apply 1-click fix'
-          ),
-          el(
-            'button',
-            {
-              type: 'button',
-              className: 'btn',
-              dataset: { testid: 'btn-reset-broken' },
-              onClick: () => {
-                state.editableDraft = deepClone(specimen.item);
-                renderStage();
-                stageRoot.querySelector('[data-testid="btn-reset-broken"]')?.focus();
-              },
-            },
-            'Reset broken item'
-          )
-        )
-      )
-    );
-
-    const keySelect = el(
-      'select',
-      {
-        className: 'input-select',
-        id: 'edit-key',
-        onChange: (e) => {
-          state.editableDraft.correctKey = e.target.value;
-          renderFeedbackFields(feedbackMount, state.editableDraft, 'edit', refreshAuditOnly);
-          refreshAuditOnly();
-        },
-      },
-      [...VALID_KEYS].map((k) => el('option', { value: k }, `Choice ${k}`))
-    );
-    keySelect.value = state.editableDraft.correctKey;
-
-    const visualCheck = el('input', {
-      type: 'checkbox',
-      id: 'edit-has-visual',
-      checked: Boolean(state.editableDraft.hasVisualAsset),
-      onChange: (e) => {
-        state.editableDraft.hasVisualAsset = e.target.checked;
-        refreshAuditOnly();
-      },
-    });
-
-    form.appendChild(
-      el(
-        'div',
-        {},
-        el('label', { className: 'field-label', for: 'edit-stem' }, 'Question stem'),
-        el('textarea', {
-          className: 'input-area',
-          id: 'edit-stem',
-          value: state.editableDraft.stem,
-          onInput: (e) => {
-            state.editableDraft.stem = e.target.value;
-            refreshAuditOnly();
-          },
-        })
-      )
-    );
-
-    form.appendChild(
-      el(
-        'div',
-        {},
-        el('label', { className: 'field-label', for: 'edit-passage' }, 'Attached passage / stimulus excerpt (DET-04)'),
-        el('textarea', {
-          className: 'input-area',
-          id: 'edit-passage',
-          placeholder: 'Passage excerpt verifies DET-04 quotes. Graph or figure references require the visual checkbox below.',
-          value: state.editableDraft.passage,
-          onInput: (e) => {
-            state.editableDraft.passage = e.target.value;
-            refreshAuditOnly();
-          },
-        })
-      )
-    );
-
-    form.appendChild(
-      el(
-        'label',
-        { className: 'toggle-row', for: 'edit-has-visual' },
-        visualCheck,
-        el(
-          'span',
-          { className: 'toggle-copy' },
-          el('strong', {}, 'Rendered figure / graph asset attached (DET-06)'),
-          el('small', {}, 'Required whenever a stem references a graph, diagram, or figure.')
-        )
-      )
-    );
-
-    form.appendChild(
-      el(
-        'div',
-        {},
-        el('label', { className: 'field-label', for: 'edit-key' }, 'Keyed answer (DET-01 / DET-03 / DET-08)'),
-        keySelect
-      )
-    );
-
-    const optGrid = el('div', { className: 'field-row-2' });
-    for (const k of OPTION_KEYS) {
-      optGrid.appendChild(
-        el(
-          'div',
-          {},
-          el('label', { className: 'field-label', for: `edit-opt-${k}` }, `Option ${k}`),
-          el('textarea', {
-            className: 'input-area-sm',
-            id: `edit-opt-${k}`,
-            rows: '4',
-            value: state.editableDraft.options[k] || '',
-            onInput: (e) => {
-              state.editableDraft.options[k] = e.target.value;
-              refreshAuditOnly();
-            },
-          })
-        )
-      );
-    }
-    form.appendChild(optGrid);
-
-    form.appendChild(
-      el(
-        'div',
-        {},
-        el('label', { className: 'field-label', for: 'edit-rationale' }, 'Answer rationale (DET-04 / DET-05 / DET-08)'),
-        el('textarea', {
-          className: 'input-area',
-          id: 'edit-rationale',
-          value: state.editableDraft.rationale,
-          onInput: (e) => {
-            state.editableDraft.rationale = e.target.value;
-            refreshAuditOnly();
-          },
-        })
-      )
-    );
-
-    renderFeedbackFields(feedbackMount, state.editableDraft, 'edit', refreshAuditOnly);
-    form.appendChild(feedbackMount);
-
-    form.appendChild(
-      el(
-        'div',
-        { className: 'note-callout' },
-        'Fix each check live: trim Option B (DET-03), attach passage text for the quote (DET-04), strip [INSERT CCSS STANDARD] (DET-05), tick the visual asset box (DET-06), change "Choice C" to B (DET-08), and replace the canned feedback on A and D (DET-09).'
-      )
-    );
-
-    refreshAuditOnly();
-    return el(
-      'div',
-      {},
-      renderCaseHeader(specimen, { headlineNode, pillNode: headerPill }),
-      el('div', { className: 'case-body' }, el('div', { className: 'case-left' }, form), rightMount)
-    );
   }
 
   function renderCase05(specimen) {
@@ -917,7 +859,6 @@ export function mountInspector(tabsRoot, stageRoot) {
       audit: runDeterministicAudit(item),
     }));
     const pool = analyzePoolDiversity(specimen.poolItems);
-    const allPass = itemAudits.every(({ audit }) => audit.verdict === 'pass');
 
     const left = el(
       'div',
@@ -925,7 +866,7 @@ export function mountInspector(tabsRoot, stageRoot) {
       el(
         'span',
         { className: 'mono-label' },
-        `${itemAudits.filter(({ audit }) => audit.verdict === 'pass').length}/${itemAudits.length} bank items pass live single-item QC`
+        `${itemAudits.filter(({ audit }) => audit.verdict === 'pass').length}/${itemAudits.length} questions pass single-item QC`
       ),
       el(
         'div',
@@ -941,10 +882,16 @@ export function mountInspector(tabsRoot, stageRoot) {
               el(
                 'span',
                 { className: `status-pill ${audit.verdict === 'pass' ? 'pill-pass' : 'pill-fail'}` },
-                `${capFirst(audit.verdict)} (${audit.passedCount}/${audit.evaluatedCount})`
+                `Pass (${audit.passedCount}/${audit.evaluatedCount})`
               )
             ),
-            el('p', {}, item.stem)
+            el('p', {}, buildHighlightedText(item.stem, pool.repeatedOpening)),
+            el(
+              'details',
+              { className: 'item-choices-disclosure' },
+              el('summary', {}, 'Show choices'),
+              renderOptionsList(item, { neutralKey: true, keyLabel: `Key ${item.correctKey}` })
+            )
           )
         )
       )
@@ -961,52 +908,87 @@ export function mountInspector(tabsRoot, stageRoot) {
     specimen.poolItems.forEach((rowItem, i) => {
       const tr = el('tr', {}, el('th', {}, rowItem.id.replace(/^[A-Z]+-/, '#')));
       pool.matrix[i].forEach((val, j) => {
-        const cls = i === j ? 'matrix-cell-diag' : val >= 0.32 ? 'matrix-cell-high' : '';
+        const cls = i === j ? 'matrix-cell-diag' : val >= pool.thresholds.meanPairwise ? 'matrix-cell-high' : '';
         tr.appendChild(el('td', { className: cls }, i === j ? '-' : val.toFixed(2)));
       });
       tbody.appendChild(tr);
     });
     table.appendChild(tbody);
 
+    const triggerList = el(
+      'div',
+      { className: 'check-list' },
+      el(
+        'div',
+        { className: `check-row ${pool.triggers.highOpeningReuse ? 'is-fail' : ''}` },
+        el(
+          'div',
+          { className: 'check-row-head' },
+          el('span', { className: 'check-name' }, `Opening reuse >= ${pool.thresholds.openingReusePct}%`),
+          el(
+            'span',
+            { className: `status-pill ${pool.triggers.highOpeningReuse ? 'pill-fail' : 'pill-pass'}` },
+            `${pool.maxOpeningReusePct}% (${pool.uniqueOpenings}/${pool.itemCount} unique)`
+          )
+        ),
+        el('p', { className: 'check-detail' }, `All ${pool.itemCount} stems begin with the same six words: "${pool.repeatedOpening}".`)
+      ),
+      el(
+        'div',
+        { className: `check-row ${pool.triggers.highOverlap ? 'is-fail' : ''}` },
+        el(
+          'div',
+          { className: 'check-row-head' },
+          el('span', { className: 'check-name' }, `Mean bigram overlap >= ${pool.thresholds.meanPairwise.toFixed(2)}`),
+          el(
+            'span',
+            { className: `status-pill ${pool.triggers.highOverlap ? 'pill-fail' : 'pill-pass'}` },
+            `${pool.meanPairwise.toFixed(2)}`
+          )
+        ),
+        el('p', { className: 'check-detail' }, 'Computed across stems and all four answer choices per item.')
+      )
+    );
+
     const right = el(
       'div',
       { className: 'case-right' },
-      el('span', { className: 'mono-label' }, 'Live pool diversity check'),
+      el('span', { className: 'mono-label' }, 'Pool wording check (either trigger flags the pool)'),
       el(
         'div',
         { className: 'diag-bar' },
         el(
           'span',
           { className: `status-pill ${pool.verdict === 'fail' ? 'pill-fail' : 'pill-pass'}` },
-          pool.verdict === 'fail' ? 'Fail (monoculture)' : 'Pass (diverse pool)'
+          pool.verdict === 'fail' ? 'Repeated wording' : 'Varied wording'
         ),
-        el(
-          'div',
-          { className: 'diag-metrics' },
-          el('span', {}, `Mean overlap: ${pool.meanPairwise.toFixed(2)}`),
-          el('span', {}, `Opening reuse: ${pool.maxOpeningReusePct}%`),
-          el('span', {}, `Unique 6-word openings: ${pool.uniqueOpenings}/${pool.itemCount}`)
-        )
+        el('span', { className: 'mono-meta' }, 'This demo checks repeated wording.')
       ),
-      el('span', { className: 'mono-label' }, 'Pairwise bigram overlap (learner text, flagged >= 0.32)'),
-      table,
-      el(
-        'div',
-        { className: 'note-callout' },
-        allPass
-          ? `Every question passes all ${itemAudits[0].audit.evaluatedCount} evaluated single-item checks. Measured strictly on learner-facing stems and options, one 6-word opening repeats across all ${pool.itemCount} items (${pool.meanPairwise.toFixed(2)} mean overlap; ${pool.maxOpeningReusePct}% opening reuse; threshold >= 0.32).`
-          : 'Pool diversity check flagged stem-template collapse across items.'
-      )
+      triggerList,
+      el('span', { className: 'mono-label' }, 'Pairwise bigram overlap (stems + choices)'),
+      table
     );
 
     return el('div', {}, renderCaseHeader(specimen), el('div', { className: 'case-body' }, left, right));
   }
 
   function renderSandbox() {
-    const rightMount = el('div', { className: 'case-right' });
+    const rightMount = el('div', { className: 'case-right', id: 'sandbox-results' });
     const sbFeedbackMount = el('div', {});
+    const siblingCalloutMount = el('div', {});
     const headerPill = el('span', { className: 'status-pill pill-warn' }, '');
     const statusLine = el('span', { className: 'mono-meta', role: 'status', 'aria-live': 'polite' }, state.sandboxStatusMsg);
+    const liveOutcomeText = el(
+      'span',
+      { className: 'live-status-text', role: 'status', 'aria-live': 'polite', dataset: { testid: 'sandbox-live-status' } },
+      ''
+    );
+
+    const errorSlots = new Map();
+    const inputRefs = new Map();
+    let lastOutcomeAnnouncement = '';
+    let latestSandboxAudit = null;
+    let lastRenderedSandboxAudit = null;
 
     function clearStatus() {
       if (state.sandboxStatusMsg) {
@@ -1017,64 +999,140 @@ export function mountInspector(tabsRoot, stageRoot) {
 
     function refreshSandboxAudit() {
       const audit = runDeterministicAudit(state.sandboxItem);
-      clear(rightMount);
+      latestSandboxAudit = audit;
+      const unchanged = sameAuditRender(lastRenderedSandboxAudit, audit);
 
-      const copyBtn = el(
-        'button',
-        {
-          type: 'button',
-          className: 'btn',
-          dataset: { testid: 'btn-copy-receipt' },
-          onClick: async () => {
-            const payload = JSON.stringify({ item: state.sandboxItem, audit }, null, 2);
-            try {
-              await navigator.clipboard.writeText(payload);
-              state.sandboxStatusMsg = 'JSON receipt copied to clipboard.';
-              statusLine.textContent = state.sandboxStatusMsg;
-            } catch {
-              state.sandboxStatusMsg = 'Clipboard blocked. Use Download JSON.';
-              statusLine.textContent = state.sandboxStatusMsg;
-            }
+      if (!unchanged) {
+        lastRenderedSandboxAudit = audit;
+        const fieldErrorMap = mapChecksToFields(audit, new Set(errorSlots.keys()));
+        renderFieldErrorNodes(errorSlots, fieldErrorMap, inputRefs);
+        clear(rightMount);
+
+        const copyBtn = el(
+          'button',
+          {
+            type: 'button',
+            className: 'btn',
+            dataset: { testid: 'btn-copy-receipt' },
+            onClick: async () => {
+              const payload = JSON.stringify({ item: state.sandboxItem, audit: latestSandboxAudit }, null, 2);
+              try {
+                await navigator.clipboard.writeText(payload);
+                state.sandboxStatusMsg = 'JSON copied to clipboard.';
+                statusLine.textContent = state.sandboxStatusMsg;
+              } catch {
+                state.sandboxStatusMsg = 'Clipboard blocked. Use Download JSON.';
+                statusLine.textContent = state.sandboxStatusMsg;
+              }
+            },
           },
-        },
-        'Copy JSON'
-      );
+          'Copy JSON'
+        );
 
-      const dlBtn = el(
-        'button',
-        {
-          type: 'button',
-          className: 'btn',
-          onClick: () => {
-            const payload = JSON.stringify({ item: state.sandboxItem, audit }, null, 2);
-            const blob = new Blob([payload], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = el('a', { href: url, download: `${state.sandboxItem.id || 'item'}-qc-receipt.json` });
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-            URL.revokeObjectURL(url);
-            state.sandboxStatusMsg = 'Downloaded JSON receipt.';
-            statusLine.textContent = state.sandboxStatusMsg;
+        const dlBtn = el(
+          'button',
+          {
+            type: 'button',
+            className: 'btn',
+            onClick: () => {
+              const payload = JSON.stringify({ item: state.sandboxItem, audit: latestSandboxAudit }, null, 2);
+              const blob = new Blob([payload], { type: 'application/json' });
+              const url = URL.createObjectURL(blob);
+              const a = el('a', { href: url, download: `${state.sandboxItem.id || 'item'}-qc-results.json` });
+              document.body.appendChild(a);
+              a.click();
+              a.remove();
+              URL.revokeObjectURL(url);
+              state.sandboxStatusMsg = 'Downloaded JSON.';
+              statusLine.textContent = state.sandboxStatusMsg;
+            },
           },
-        },
-        'Download JSON'
-      );
+          'Download JSON'
+        );
 
-      rightMount.appendChild(
-        el(
-          'div',
-          { className: 'toolbar' },
-          el('span', { className: 'mono-label' }, 'Live 9-check receipt'),
-          el('div', { className: 'toolbar-actions' }, copyBtn, dlBtn)
-        )
-      );
-      rightMount.appendChild(statusLine);
-      rightMount.appendChild(renderCheckList(audit));
+        rightMount.appendChild(
+          el(
+            'div',
+            { className: 'toolbar' },
+            el('span', { className: 'mono-label' }, 'Results'),
+            el('div', { className: 'toolbar-actions' }, copyBtn, dlBtn)
+          )
+        );
+        rightMount.appendChild(statusLine);
+        rightMount.appendChild(renderCheckList(audit));
 
-      const pill = verdictPill(audit);
-      headerPill.className = `status-pill ${pill.cls}`;
-      headerPill.textContent = pill.text;
+        const pill = verdictPill(audit);
+        headerPill.className = `status-pill ${pill.cls}`;
+        headerPill.textContent = pill.text;
+
+        const announcement =
+          audit.failedCount > 0
+            ? `${audit.failedCount} check${audit.failedCount === 1 ? '' : 's'} failed.`
+            : audit.skippedCount > 0
+              ? `Pass: ${audit.passedCount} passed, ${audit.skippedCount} skipped.`
+              : `Pass: all ${audit.passedCount} checks passed.`;
+        if (announcement !== lastOutcomeAnnouncement) {
+          liveOutcomeText.textContent = announcement;
+          lastOutcomeAnnouncement = announcement;
+        }
+      }
+
+      if (siblingCalloutMount.firstChild || state.sandboxItem.siblings?.length) {
+        clear(siblingCalloutMount);
+      }
+      if (state.sandboxItem.siblings?.length) {
+        const sib = state.sandboxItem.siblings[0];
+        const primaryKey = String(state.sandboxItem.correctKey || '').toUpperCase();
+        const primaryKeyText = String(state.sandboxItem.options?.[primaryKey] || '').trim();
+        const sibKey = String(sib.correctKey || '').toUpperCase();
+        const sibKeyText = String(sib.options?.[sibKey] || '').trim();
+        const det07 = audit.checks.find((c) => c.id === 'DET-07');
+        const det08 = audit.checks.find((c) => c.id === 'DET-08');
+
+        if (det07?.status === 'skip') {
+          siblingCalloutMount.appendChild(
+            el(
+              'div',
+              { className: 'panel-box', dataset: { testid: 'sandbox-sibling-box' } },
+              el('span', { className: 'mono-label' }, `Sibling check skipped · ${sib.id}`),
+              el('p', { className: 'check-detail' }, `Sibling stem: ${sib.stem}`),
+              el(
+                'p',
+                { className: 'check-detail' },
+                `No shared quoted passage span found between this item and ${sib.id}.`
+              )
+            )
+          );
+        } else if (det07?.status === 'pass' && det08?.status === 'pass') {
+          siblingCalloutMount.appendChild(
+            el(
+              'div',
+              { className: 'resolved-box', dataset: { testid: 'sandbox-sibling-box' } },
+              el('span', { className: 'mono-label', style: 'color: var(--pass)' }, `No conflict detected · ${sib.id}`),
+              el('p', { className: 'check-detail' }, `Sibling stem: ${sib.stem}`),
+              el(
+                'p',
+                { className: 'check-detail' },
+                `This item keys Choice ${primaryKey} ("${primaryKeyText}"); ${sib.id} keys Choice ${sibKey} ("${sibKeyText}").`
+              )
+            )
+          );
+        } else {
+          siblingCalloutMount.appendChild(
+            el(
+              'div',
+              { className: 'conflict-box', dataset: { testid: 'sandbox-sibling-box' } },
+              el('span', { className: 'mono-label', style: 'color: var(--fail)' }, `Attached sibling · ${sib.id}`),
+              el('p', { className: 'check-detail' }, `Sibling stem: ${sib.stem}`),
+              el(
+                'p',
+                { className: 'check-detail' },
+                `This item keys Choice ${primaryKey} ("${primaryKeyText}") vs. ${sib.id} Choice ${sibKey} ("${sibKeyText}"). Reconcile the keyed answer and rationale above to clear the conflict.`
+              )
+            )
+          );
+        }
+      }
     }
 
     const header = el(
@@ -1087,14 +1145,13 @@ export function mountInspector(tabsRoot, stageRoot) {
           'div',
           { className: 'case-meta' },
           el('span', {}, 'Sandbox'),
-          el('span', {}, 'DET-01 to DET-09'),
-          el('span', {}, 'Local browser JS')
+          el('span', {}, 'Live in browser')
         ),
-        el('h3', { className: 'case-headline' }, 'Paste or edit any multiple-choice item.'),
+        el('h3', { className: 'case-headline' }, 'Edit a four-choice question. Checks run on this device.'),
         el(
           'p',
           { className: 'case-why' },
-          'Runs all 9 deterministic checks locally (schema, duplicate options, U3/U4 length cueing, grounded quotes, placeholders, figure/passage attachment, sibling conflicts, rationale alignment, and distractor feedback). Nothing leaves the page.'
+          'Load an example or edit the fields below to test all nine checks locally. Nothing leaves this tab.'
         )
       ),
       headerPill
@@ -1106,7 +1163,7 @@ export function mountInspector(tabsRoot, stageRoot) {
       { className: 'toolbar-actions' },
       Object.entries(SANDBOX_TEMPLATES).map(([key, tpl]) => {
         const count = runDeterministicAudit(tpl.item).failedCount;
-        const suffix = count === 0 ? '0 defects' : `${count} defect${count === 1 ? '' : 's'}`;
+        const suffix = count === 0 ? '0 failed' : `${count} failed`;
         return el(
           'button',
           {
@@ -1115,7 +1172,7 @@ export function mountInspector(tabsRoot, stageRoot) {
             dataset: { testid: `preset-${key}` },
             onClick: () => {
               state.sandboxItem = deepClone(tpl.item);
-              state.sandboxStatusMsg = `Loaded preset: ${tpl.label} (${suffix})`;
+              state.sandboxStatusMsg = `Loaded ${tpl.label} (${suffix}).`;
               renderStage();
               stageRoot.querySelector(`[data-testid="preset-${key}"]`)?.focus();
             },
@@ -1126,24 +1183,59 @@ export function mountInspector(tabsRoot, stageRoot) {
     );
     form.appendChild(presetBar);
 
-    const keySel = el(
-      'select',
-      {
-        className: 'input-select',
-        id: 'sb-key',
-        onChange: (e) => {
-          state.sandboxItem.correctKey = e.target.value;
-          clearStatus();
-          renderFeedbackFields(sbFeedbackMount, state.sandboxItem, 'sb', () => {
-            clearStatus();
-            refreshSandboxAudit();
-          });
-          refreshSandboxAudit();
-        },
-      },
-      [...VALID_KEYS].map((k) => el('option', { value: k }, `Choice ${k}`))
+    form.appendChild(
+      el(
+        'div',
+        { className: 'live-status-bar' },
+        liveOutcomeText,
+        el('a', { className: 'jump-results-link', href: '#sandbox-results' }, 'See all checks')
+      )
     );
-    keySel.value = state.sandboxItem.correctKey;
+
+    const addField = (parent, fieldKey, labelText, inputEl) => {
+      const errId = `sb-err-${fieldKey}`;
+      const errNode = el('p', { className: 'field-error', id: errId, hidden: true }, '');
+      errorSlots.set(fieldKey, errNode);
+      inputRefs.set(fieldKey, inputEl);
+      parent.appendChild(
+        el(
+          'div',
+          { className: 'field-wrap' },
+          el('label', { className: 'field-label', for: inputEl.id }, labelText),
+          inputEl,
+          errNode
+        )
+      );
+    };
+
+    const sbStemTa = el('textarea', {
+      className: 'input-area',
+      id: 'sb-stem',
+      spellcheck: 'false',
+      value: state.sandboxItem.stem,
+      onInput: (e) => {
+        state.sandboxItem.stem = e.target.value;
+        autoSizeTextarea(e.target);
+        clearStatus();
+        refreshSandboxAudit();
+      },
+    });
+    addField(form, 'stem', 'Question stem', sbStemTa);
+
+    const sbPassageTa = el('textarea', {
+      className: 'input-area',
+      id: 'sb-passage',
+      spellcheck: 'false',
+      placeholder: 'Optional passage or excerpt for quote and passage-reference checks.',
+      value: state.sandboxItem.passage || '',
+      onInput: (e) => {
+        state.sandboxItem.passage = e.target.value;
+        autoSizeTextarea(e.target);
+        clearStatus();
+        refreshSandboxAudit();
+      },
+    });
+    addField(form, 'passage', 'Passage excerpt', sbPassageTa);
 
     const sbVisualCheck = el('input', {
       type: 'checkbox',
@@ -1155,131 +1247,103 @@ export function mountInspector(tabsRoot, stageRoot) {
         refreshSandboxAudit();
       },
     });
+    const visualErr = el('p', { className: 'field-error', id: 'sb-err-visual', hidden: true }, '');
+    errorSlots.set('visual', visualErr);
+    inputRefs.set('visual', sbVisualCheck);
 
     form.appendChild(
       el(
         'div',
-        {},
-        el('label', { className: 'field-label', for: 'sb-stem' }, 'Question stem'),
-        el('textarea', {
-          className: 'input-area',
-          id: 'sb-stem',
-          value: state.sandboxItem.stem,
-          onInput: (e) => {
-            state.sandboxItem.stem = e.target.value;
-            clearStatus();
-            refreshSandboxAudit();
-          },
-        })
-      )
-    );
-
-    form.appendChild(
-      el(
-        'div',
-        {},
-        el('label', { className: 'field-label', for: 'sb-passage' }, 'Attached passage / source excerpt'),
-        el('textarea', {
-          className: 'input-area',
-          id: 'sb-passage',
-          placeholder: 'Optional passage or excerpt (verifies DET-04 quotes and passage references)',
-          value: state.sandboxItem.passage || '',
-          onInput: (e) => {
-            state.sandboxItem.passage = e.target.value;
-            clearStatus();
-            refreshSandboxAudit();
-          },
-        })
-      )
-    );
-
-    form.appendChild(
-      el(
-        'label',
-        { className: 'toggle-row', for: 'sb-has-visual' },
-        sbVisualCheck,
+        { className: 'field-wrap' },
         el(
-          'span',
-          { className: 'toggle-copy' },
-          el('strong', {}, 'Rendered figure / graph asset attached (DET-06)'),
-          el('small', {}, 'Check if a chart, diagram, or lab figure accompanies this item.')
-        )
+          'label',
+          { className: 'toggle-row', for: 'sb-has-visual' },
+          sbVisualCheck,
+          el(
+            'span',
+            { className: 'toggle-copy' },
+            el('strong', {}, 'Self-reported: figure or graph attached'),
+            el('small', {}, 'Check only when a separate chart, diagram, or image accompanies this item.')
+          )
+        ),
+        visualErr
       )
     );
 
-    form.appendChild(
-      el(
-        'div',
-        {},
-        el('label', { className: 'field-label', for: 'sb-key' }, 'Keyed answer (A-D)'),
-        keySel
-      )
-    );
-
-    const sbOptGrid = el('div', { className: 'field-row-2' });
-    for (const k of OPTION_KEYS) {
-      sbOptGrid.appendChild(
-        el(
-          'div',
-          {},
-          el('label', { className: 'field-label', for: `sb-opt-${k}` }, `Option ${k}`),
-          el('textarea', {
-            className: 'input-area-sm',
-            id: `sb-opt-${k}`,
-            rows: '2',
-            value: state.sandboxItem.options?.[k] || '',
-            onInput: (e) => {
-              state.sandboxItem.options[k] = e.target.value;
+    const keySel = el(
+      'select',
+      {
+        className: 'input-select',
+        id: 'sb-key',
+        onChange: (e) => {
+          state.sandboxItem.correctKey = e.target.value;
+          lastRenderedSandboxAudit = null;
+          clearStatus();
+          renderFeedbackFields(
+            sbFeedbackMount,
+            state.sandboxItem,
+            'sb',
+            () => {
               clearStatus();
               refreshSandboxAudit();
             },
-          })
-        )
-      );
+            errorSlots,
+            inputRefs
+          );
+          refreshSandboxAudit();
+        },
+      },
+      [...VALID_KEYS].map((k) => el('option', { value: k }, `Choice ${k}`))
+    );
+    keySel.value = state.sandboxItem.correctKey;
+    addField(form, 'key', 'Keyed answer', keySel);
+
+    const sbOptGrid = el('div', { className: 'field-row-2' });
+    for (const k of OPTION_KEYS) {
+      const optTa = el('textarea', {
+        className: 'input-area-sm',
+        id: `sb-opt-${k}`,
+        rows: '2',
+        spellcheck: 'false',
+        value: state.sandboxItem.options?.[k] || '',
+        onInput: (e) => {
+          state.sandboxItem.options[k] = e.target.value;
+          autoSizeTextarea(e.target);
+          clearStatus();
+          refreshSandboxAudit();
+        },
+      });
+      addField(sbOptGrid, `opt-${k}`, `Option ${k}`, optTa);
     }
     form.appendChild(sbOptGrid);
 
-    form.appendChild(
-      el(
-        'div',
-        {},
-        el('label', { className: 'field-label', for: 'sb-rationale' }, 'Answer rationale'),
-        el('textarea', {
-          className: 'input-area',
-          id: 'sb-rationale',
-          value: state.sandboxItem.rationale || '',
-          onInput: (e) => {
-            state.sandboxItem.rationale = e.target.value;
-            clearStatus();
-            refreshSandboxAudit();
-          },
-        })
-      )
-    );
-
-    renderFeedbackFields(sbFeedbackMount, state.sandboxItem, 'sb', () => {
-      clearStatus();
-      refreshSandboxAudit();
+    const sbRatTa = el('textarea', {
+      className: 'input-area',
+      id: 'sb-rationale',
+      spellcheck: 'false',
+      value: state.sandboxItem.rationale || '',
+      onInput: (e) => {
+        state.sandboxItem.rationale = e.target.value;
+        autoSizeTextarea(e.target);
+        clearStatus();
+        refreshSandboxAudit();
+      },
     });
-    form.appendChild(sbFeedbackMount);
+    addField(form, 'rationale', 'Answer rationale', sbRatTa);
 
-    if (state.sandboxItem.siblings?.length) {
-      const sib = state.sandboxItem.siblings[0];
-      const sibKeyText = sib.options?.[sib.correctKey] || '';
-      form.appendChild(
-        el(
-          'div',
-          { className: 'conflict-box' },
-          el('span', { className: 'mono-label', style: 'color: var(--fail)' }, `Attached sibling item, ${sib.id}`),
-          el('p', { className: 'check-detail' }, `Sibling stem: ${sib.stem}`),
-          el(
-            'p',
-            { className: 'check-detail' },
-            `Verified sibling key: Choice ${sib.correctKey} ("${sibKeyText}"). Set both Keyed answer and Answer rationale above to Choice ${sib.correctKey} to clear DET-07 and DET-08.`
-          )
-        )
-      );
-    }
+    renderFeedbackFields(
+      sbFeedbackMount,
+      state.sandboxItem,
+      'sb',
+      () => {
+        clearStatus();
+        refreshSandboxAudit();
+      },
+      errorSlots,
+      inputRefs
+    );
+    form.appendChild(sbFeedbackMount);
+    form.appendChild(siblingCalloutMount);
 
     refreshSandboxAudit();
     return el(
@@ -1296,23 +1360,21 @@ export function mountInspector(tabsRoot, stageRoot) {
       stageRoot.appendChild(renderSandbox());
     } else {
       const specimen = SPECIMENS.find((s) => s.id === state.activeTab) || SPECIMENS[0];
-      if (specimen.id === 'case-01-contradiction') {
+      if (specimen.id === 'case-04-editable') {
+        stageRoot.appendChild(renderEditableWorkbench(specimen));
+      } else if (specimen.id === 'case-01-contradiction') {
         stageRoot.appendChild(renderCase01(specimen));
-      } else if (specimen.id === 'case-02-multimodal') {
-        stageRoot.appendChild(renderCase02(specimen));
       } else if (specimen.id === 'case-03-blindsolve') {
         stageRoot.appendChild(renderCase03(specimen));
-      } else if (specimen.id === 'case-04-editable') {
-        stageRoot.appendChild(renderEditableWorkbench(specimen));
       } else if (specimen.id === 'case-05-monoculture') {
         stageRoot.appendChild(renderCase05(specimen));
       }
     }
     stageRoot.querySelectorAll('textarea').forEach((ta) => {
       autoSizeTextarea(ta);
-      ta.addEventListener('input', () => autoSizeTextarea(ta));
     });
   }
 
   renderStage();
+  return { selectTab };
 }

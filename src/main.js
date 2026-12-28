@@ -1,181 +1,223 @@
 import { SITE_CONFIG } from './data/site-config.js';
-import { FIELD_NOTES } from './data/specimens.js';
+import { ENZYME_TRIALS, HERO_CHART_CASE, getEnzymeChartSummary } from './data/specimens.js';
 import { clear, el } from './ui/dom.js';
+import { renderEnzymeTrialChart } from './ui/visual-diagrams.js';
 import { mountInspector } from './ui/inspector.js';
-import { mountAppsShowcase } from './ui/apps-showcase.js';
+import { mountHybridGrader } from './ui/apps-showcase.js';
 
-function getContactItems() {
-  const items = [];
-  if (SITE_CONFIG.email) {
-    items.push({
-      id: 'email',
-      label: 'Email',
-      detail: SITE_CONFIG.email,
-      href: `mailto:${SITE_CONFIG.email}`,
-      external: false,
-    });
-  }
-  if (SITE_CONFIG.linkedinUrl) {
-    items.push({
-      id: 'linkedin',
-      label: 'LinkedIn',
-      detail: 'Ilma Cohadzic Toprak',
-      href: SITE_CONFIG.linkedinUrl,
-      external: true,
-    });
-  }
-  if (SITE_CONFIG.xUrl) {
-    items.push({
-      id: 'x',
-      label: 'X',
-      detail: SITE_CONFIG.xHandle || '@ilmAI_',
-      href: SITE_CONFIG.xUrl,
-      external: true,
-    });
-  }
-  if (SITE_CONFIG.substackUrl) {
-    items.push({
-      id: 'substack',
-      label: 'Substack',
-      detail: SITE_CONFIG.substackName || 'The Verification Layer',
-      href: SITE_CONFIG.substackUrl,
-      external: true,
-    });
-  }
-  if (SITE_CONFIG.githubUrl) {
-    items.push({
-      id: 'github',
-      label: 'GitHub',
-      detail: SITE_CONFIG.githubHandle || '@ilmych',
-      href: SITE_CONFIG.githubUrl,
-      external: true,
-    });
-  }
-  return items;
-}
-
-function hydrateConfig() {
-  document.title = SITE_CONFIG.displayName;
-
-  const brandText = document.getElementById('brand-mark-text');
-  const heroContacts = document.getElementById('hero-contacts');
-  const contactActions = document.getElementById('contact-actions');
-  const copyStatus = document.getElementById('copy-status');
-  const footerLeft = document.getElementById('footer-left');
-
-  if (brandText) brandText.textContent = SITE_CONFIG.displayName;
-  if (footerLeft) footerLeft.textContent = `${SITE_CONFIG.displayName}, ${SITE_CONFIG.year}`;
-
-  const contacts = getContactItems();
-
-  if (heroContacts) {
-    clear(heroContacts);
-    for (const c of contacts) {
-      const attrs = {
-        className: 'hero-contact-link',
-        href: c.href,
-        dataset: { testid: `hero-contact-${c.id}` },
-      };
-      if (c.external) {
-        attrs.target = '_blank';
-        attrs.rel = 'noopener noreferrer';
-      }
-      heroContacts.appendChild(
-        el(
-          'a',
-          attrs,
-          c.label,
-          c.external ? el('span', { className: 'sr-only' }, ' (opens in new tab)') : null
-        )
-      );
-    }
-  }
-
-  if (contactActions) {
-    clear(contactActions);
-
-    for (const c of contacts) {
-      const attrs = {
-        className: 'contact-row',
-        href: c.href,
-        dataset: { testid: `contact-${c.id}` },
-      };
-      if (c.external) {
-        attrs.target = '_blank';
-        attrs.rel = 'noopener noreferrer';
-      }
-      contactActions.appendChild(
-        el(
-          'a',
-          attrs,
-          el(
-            'span',
-            { className: 'contact-row-label' },
-            c.label,
-            c.external ? el('span', { className: 'sr-only' }, ' (opens in new tab)') : null
-          ),
-          el('span', { className: 'contact-row-detail' }, c.detail)
-        )
-      );
-    }
-
-    if (SITE_CONFIG.email) {
-      contactActions.appendChild(
-        el(
-          'button',
-          {
-            type: 'button',
-            className: 'contact-row',
-            dataset: { testid: 'btn-copy-email' },
-            onClick: async () => {
-              try {
-                await navigator.clipboard.writeText(SITE_CONFIG.email);
-                copyStatus.textContent = `Copied ${SITE_CONFIG.email}`;
-              } catch {
-                copyStatus.textContent = SITE_CONFIG.email;
-              }
-            },
-          },
-          el('span', { className: 'contact-row-label' }, 'Copy email'),
-          el('span', { className: 'contact-row-detail' }, SITE_CONFIG.email)
-        )
-      );
-    }
-  }
-}
-
-function renderFieldNotes() {
-  const root = document.getElementById('notes-list');
+function mountHeroChart(root) {
   if (!root) return;
   clear(root);
 
-  for (const note of FIELD_NOTES) {
-    root.appendChild(
-      el(
-        'article',
-        { className: 'note-entry', id: note.id },
-        el('h3', { className: 'note-title' }, note.title),
-        note.body.map((para) => el('p', {}, para))
-      )
-    );
+  const summary = getEnzymeChartSummary(ENZYME_TRIALS);
+  let withChart = false;
+
+  const textOnlyBtn = el(
+    'button',
+    {
+      type: 'button',
+      className: 'hero-mode-btn',
+      dataset: { testid: 'mode-text-only' },
+      onClick: () => {
+        withChart = false;
+        sync();
+      },
+    },
+    'Text only'
+  );
+
+  const withChartBtn = el(
+    'button',
+    {
+      type: 'button',
+      className: 'hero-mode-btn mode-chart',
+      dataset: { testid: 'mode-with-chart' },
+      onClick: () => {
+        withChart = true;
+        sync();
+      },
+    },
+    'With chart'
+  );
+
+  const titleEl = el('h2', { className: 'hero-chart-title', dataset: { testid: 'hero-chart-title' } }, '');
+  const stageHost = el('div', { className: 'hero-svg-box' });
+  const verdictPill = el('span', {
+    className: 'hero-status-pill',
+    role: 'status',
+    'aria-live': 'polite',
+    dataset: { testid: 'hero-chart-verdict' },
+  });
+  const noteEl = el('p', { className: 'hero-chart-note' });
+  const actionRow = el('div', { className: 'hero-chart-reveal' });
+  const valuesHost = el('div', {});
+
+  const revealBtn = el(
+    'button',
+    {
+      type: 'button',
+      className: 'hero-reveal-btn',
+      dataset: { testid: 'btn-see-slip' },
+      onClick: () => {
+        withChart = true;
+        sync();
+        withChartBtn.focus();
+      },
+    },
+    'See how it slipped through'
+  );
+
+  let lastVerdictText = '';
+
+  function sync() {
+    textOnlyBtn.setAttribute('aria-pressed', String(!withChart));
+    withChartBtn.setAttribute('aria-pressed', String(withChart));
+    titleEl.textContent = withChart ? summary.withChartHeadline : summary.textOnlyHeadline;
+
+    clear(stageHost);
+    clear(valuesHost);
+
+    if (!withChart) {
+      // Withhold plotted values completely until the chart is inspected
+      stageHost.appendChild(
+        el(
+          'div',
+          { className: 'hero-textonly-card', dataset: { testid: 'hero-textonly-payload' } },
+          el('span', { className: 'hero-payload-label' }, 'Sent to text-only check'),
+          el('p', { className: 'hero-payload-stem' }, HERO_CHART_CASE.stem),
+          el('p', { className: 'hero-payload-line' }, `Rationale: ${summary.rationale}`),
+          el('div', { className: 'hero-omitted-box' }, 'Figure 1 image omitted from text-only check')
+        )
+      );
+    } else {
+      stageHost.appendChild(renderEnzymeTrialChart(true, { dark: true }));
+      const tableBody = el(
+        'tbody',
+        {},
+        ENZYME_TRIALS.map((row) =>
+          el(
+            'tr',
+            { className: row.mismatch ? 'is-mismatch' : '' },
+            el('td', {}, row.label),
+            el('td', {}, row.claimed),
+            el('td', {}, `${row.drawn} μmol/min`)
+          )
+        )
+      );
+      valuesHost.appendChild(
+        el(
+          'details',
+          { className: 'hero-values-details' },
+          el('summary', {}, 'Chart values (T1 to T4)'),
+          el(
+            'table',
+            { className: 'hero-values-table' },
+            el('thead', {}, el('tr', {}, el('th', {}, 'Trial'), el('th', {}, 'Claimed'), el('th', {}, 'Drawn'))),
+            tableBody
+          )
+        )
+      );
+    }
+
+    const nextText = withChart ? summary.withChartBadge : HERO_CHART_CASE.textOnlyBadge;
+    if (nextText !== lastVerdictText) {
+      verdictPill.textContent = nextText;
+      lastVerdictText = nextText;
+    }
+    verdictPill.className = `hero-status-pill ${withChart ? 'is-fail' : 'is-warn'}`;
+    noteEl.textContent = withChart ? summary.withChartNote : HERO_CHART_CASE.textOnlyNote;
+
+    clear(actionRow);
+    if (!withChart) {
+      actionRow.appendChild(revealBtn);
+    }
   }
+
+  root.appendChild(
+    el(
+      'div',
+      { className: 'hero-chart-head' },
+      titleEl,
+      el(
+        'div',
+        { className: 'hero-mode-switch', role: 'group', 'aria-label': 'Chart inspection mode' },
+        textOnlyBtn,
+        withChartBtn
+      )
+    )
+  );
+  root.appendChild(el('p', { className: 'hero-chart-claim' }, summary.claim));
+  root.appendChild(stageHost);
+  root.appendChild(el('div', { className: 'hero-chart-status' }, verdictPill, actionRow));
+  root.appendChild(noteEl);
+  root.appendChild(valuesHost);
+
+  sync();
+}
+
+function wireCopyEmail() {
+  const copyBtn = document.getElementById('btn-copy-email');
+  const copyStatus = document.getElementById('copy-status');
+  if (!copyBtn || !copyStatus || !SITE_CONFIG.email) return;
+
+  copyBtn.hidden = false;
+  copyBtn.disabled = false;
+  copyBtn.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(SITE_CONFIG.email);
+      copyStatus.textContent = `Copied ${SITE_CONFIG.email}`;
+    } catch {
+      copyStatus.textContent = 'Copy blocked. Select the address above.';
+    }
+  });
+}
+
+function wireTabLinks(inspectorApi) {
+  const heroEditCta = document.getElementById('hero-edit-cta');
+  if (heroEditCta) {
+    heroEditCta.textContent = 'Edit a question';
+  }
+  const inspectorLead = document.getElementById('inspector-lead');
+  if (inspectorLead) {
+    inspectorLead.textContent =
+      'Sample questions you can edit here. The chart above and blind solve are scripted replays; all other checks run in this tab.';
+  }
+  if (!inspectorApi?.selectTab) return;
+
+  document.querySelectorAll('[data-open-tab]').forEach((link) => {
+    link.addEventListener('click', () => {
+      const targetTab = link.getAttribute('data-open-tab');
+      if (targetTab) inspectorApi.selectTab(targetTab);
+      if (link.hasAttribute('data-focus-editor')) {
+        requestAnimationFrame(() => {
+          const targetField =
+            document.getElementById('edit-stem') ||
+            document.getElementById('inspector-stage');
+          targetField?.focus?.({ preventScroll: true });
+        });
+      }
+    });
+  });
 }
 
 function safeMount(label, fn) {
   try {
-    fn();
+    return fn();
   } catch (err) {
     console.error(`[portfolio] Failed to mount ${label}:`, err);
+    return null;
   }
 }
 
 function init() {
-  safeMount('config', hydrateConfig);
-  safeMount('inspector', () =>
+  document.title = SITE_CONFIG.displayName;
+  safeMount('hero-chart', () => mountHeroChart(document.getElementById('hero-chart-mount')));
+  const inspectorApi = safeMount('inspector', () =>
     mountInspector(document.getElementById('specimen-tabs'), document.getElementById('inspector-stage'))
   );
-  safeMount('apps', () => mountAppsShowcase(document.getElementById('apps-stack')));
-  safeMount('field-notes', renderFieldNotes);
+  safeMount('hybrid-grader', () => mountHybridGrader(document.getElementById('hybrid-grader-mount')));
+  safeMount('copy-email', wireCopyEmail);
+  safeMount('tab-links', () => wireTabLinks(inspectorApi));
 }
 
 init();
