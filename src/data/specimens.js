@@ -456,7 +456,7 @@ export const APPLICATIONS_BUILT = [
     stack: 'Production · Node 22, SQLite WAL, Docker',
     title: 'Timed exams',
     appshot: {
-      src: './assets/appshot-timed-exam.png?v=51',
+      src: './assets/appshot-timed-exam.png?v=52',
       alt: 'Timed exams screen showing a split reading passage and question workspace, server timer at 26:14, eliminated choice D, and Q14 queued locally while reconnecting',
       caption: 'Split reading view with server timer (26:14) and Q14 queued locally while reconnecting.',
     },
@@ -470,7 +470,7 @@ export const APPLICATIONS_BUILT = [
     stack: 'Production · Node 22, built-in node:sqlite, zero npm deps',
     title: 'Writing practice',
     appshot: {
-      src: './assets/appshot-hybrid-language.png?v=51',
+      src: './assets/appshot-hybrid-language.png?v=52',
       alt: 'Writing practice screen showing the greenhouse fans comma-splice prompt, a semicolon revision graded locally, and an open Look back reference drawer',
       caption: 'Comma-splice revision editor with local feedback and open reference notes.',
     },
@@ -485,7 +485,7 @@ export const APPLICATIONS_BUILT = [
     stack: 'Prototype · Python, dual-graph model',
     title: 'Adaptive reading prototype',
     appshot: {
-      src: './assets/appshot-dual-graph.png?v=51',
+      src: './assets/appshot-dual-graph.png?v=52',
       alt: 'Adaptive reading prototype showing Lesson 3 of 5 Storm Surge Buffers on the left and a matching 5-lesson pathway with 2 of 5 read and Lesson 3 in progress on the right',
       caption: 'Lesson 3 (Storm Surge Buffers) with 5-lesson path and look-back.',
     },

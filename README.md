@@ -6,6 +6,10 @@ Role: **Head of Incept and Courses at Trilogy** (leading Incept, Trilogy's AI co
 
 Writing: **[The Verification Layer](https://theverificationlayer.substack.com)**
 
+Companion Python eval & calibration harness: **[ilmych/verification-harness](https://github.com/ilmych/verification-harness)** (isolated 1-item x 1-criterion judge runner, held-out calibration with Wilson 95% CIs, and content-hashed prompt regression locks in CI).
+
+> **How this was built:** I work AI-first. I design the architecture, specs, edge cases, and failure modes, direct AI coding agents to write the implementation, and enforce automated tests and live browser readback on every change.
+
 Zero-dependency static site and modular browser-side deterministic verification engine built to demonstrate automated quality gates for AI-generated content across EdTech, clinical, fintech, and legal prose.
 
 ## What Is In This Repository
