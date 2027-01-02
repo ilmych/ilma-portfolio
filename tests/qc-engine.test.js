@@ -1762,6 +1762,15 @@ test('DOC-02 separates schedule labels, years and recipient counts from quantita
   assertDoc02('Take twice a day 5 to 10 mg', '5-10 mg', 'pass', 2);
   assertDoc02('USD 100/EUR 90', 'USD 100/EUR 95', 'fail', 2);
   assertDoc02('USD 100/EUR 90', 'USD 100 and EUR 90', 'pass', 2);
+  assertDoc02('100 USD/90 EUR', '100 USD/95 EUR', 'fail', 2);
+  assertDoc02('100 USD/90 EUR', 'USD 100/EUR 90', 'pass', 2);
+  assertDoc02('100 USD/20k EUR', '100 USD/50k EUR', 'fail', 2);
+  assertDoc02('100 USD/20k EUR', 'USD 100 and EUR 20,000', 'pass', 2);
+  // Scaled untyped prefixes linked to non-currency quantities must still check the following quantity.
+  assertDoc02('10k to 5%', '10k to 8%', 'fail', 1);
+  assertDoc02('10k-20 mg', '10k-50 mg', 'fail', 1);
+  assertDoc02('10k-20k to 3 days', '10k-20k to 7 days', 'fail', 1);
+  assertDoc02('10k-20 mg', '20 mg', 'pass', 1);
   // Scaled recipient counts must not become currency intervals or rescale the first amount.
   for (const [text, scalar, invented] of [
     ['Pay $500 to 5k vendors.', 'Pay $500.', '$500-$5,000'],

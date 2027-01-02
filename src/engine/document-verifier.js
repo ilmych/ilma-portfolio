@@ -353,13 +353,23 @@ function readQuantity(text, amount, inheritedCurrency = '') {
   let rate;
   while (unit && (rate = matchAt(RATE_RE, text, end))) {
     const start = end + rate[0].length;
-    // Keep slash-separated currency prices such as "USD 100/EUR 90" independent.
+    // Keep slash-separated currency prices such as "USD 100/EUR 90" and "100 USD/90 EUR" independent.
     const nextCurrencyAmount = matchAt(NEXT_AMOUNT_RE, text, start);
     if (nextCurrencyAmount?.[2]) break;
     const factor = matchAt(RATE_FACTOR_RE, text, start);
-    const part = readUnit(text, start + (factor ? factor[0].length : 0), rate[0]);
-    // Keep lists of separate strengths such as "5 mg/10 mg" independent.
-    if (!part || (factor && canonicalUnit(part.unit)[0] === canonicalUnit(unit)[0])) break;
+    const unitStart = start + (factor ? factor[0].length : 0);
+    if (factor) {
+      const mult = matchAt(MULTIPLIER_RE, text, unitStart);
+      if (mult && matchAt(ISO_SUFFIX_RE, text, unitStart + mult[0].length)) break;
+    }
+    const part = readUnit(text, unitStart, rate[0]);
+    // Keep lists of separate strengths ("5 mg/10 mg") and priced currencies ("100 USD/90 EUR") independent.
+    if (
+      !part ||
+      (factor && (canonicalUnit(part.unit)[0] === canonicalUnit(unit)[0] || isCurrencyUnit(part.unit)))
+    ) {
+      break;
+    }
     denominators.push({ unit: part.unit, factor: factor?.[1] });
     end = part.end;
   }
@@ -411,6 +421,7 @@ function readInterval(text, first, context) {
   const isAnd = firstWord === 'and';
   const items = [first];
   const seps = [];
+  const itemStarts = [];
   let lastTypedLen = first.unit ? 1 : 0;
   let usedPending = firstLink.usedPending;
   let curSep = separator;
@@ -445,6 +456,7 @@ function readInterval(text, first, context) {
 
     items.push(next);
     seps.push(curSep[0]);
+    itemStarts.push(nextAmount.index);
     if (next.unit) lastTypedLen = items.length;
 
     if (pressure || isAnd) break;
@@ -481,7 +493,10 @@ function readInterval(text, first, context) {
   const last = items[items.length - 1];
   if (pressure && (first.unit || last.unit !== 'mmHg')) return null;
   if (usedPending && !isCurrencyUnit(last.unit)) {
-    return first.unit ? null : { skipTo: last.end };
+    if (first.unit) return null;
+    const firstTypedIdx = items.findIndex((it) => Boolean(it.unit));
+    // Skip only the untyped scaled prefix so the following typed figure is still verified on its own.
+    return { skipTo: firstTypedIdx > 0 ? itemStarts[firstTypedIdx - 1] : last.end };
   }
   // "Limit 5 mg to 2 days" contains two independent quantities.
   if (firstWord && first.unit && canonicalUnit(first.unit)[0] !== canonicalUnit(last.unit)[0]) return null;
