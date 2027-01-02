@@ -199,91 +199,150 @@ function inspectSourceSentenceQualifier(source, matchText) {
 const SPELLED_PAREN_NUM_RE =
   /\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|forty-five|fifty|sixty|seventy|eighty|ninety|one\s+hundred(?:\s+and\s+(?:twenty|eighty))?)\s*\(\s*(\d+(?:,\d{3})*(?:\.\d+)?)\s*\)/gi;
 
-// Quantitative extraction:
-//   1. Percentages: "2.5%", "-5.2%", ".5%", "5 percent" (NO \b after % because % is non-word!)
-//   2. Symbol currencies: "$10,000", "$1M", "$1 million", "$10k", "€500"
-//   3. ISO-4217 currencies: "USD 250,000", "EUR 50,000", "USD 1.5M"
-//   4. Measurements, clinical units, and durations (supporting leading decimals like ".5 mg" and hyphens like "30-day")
-const QUANTITY_RE =
-  /(?:[$€£¥]\s*-?(?:\d+(?:,\d{3})*(?:\.\d+)?|\.\d+)(?:\s*(?:thousand|million|billion|[kKMB])\b)?|\b(?:USD|EUR|GBP|CAD|AUD|CHF|JPY|CNY|INR|SGD|HKD|SEK|NOK|DKK|NZD|MXN|BRL|ZAR)\s+-?(?:\d+(?:,\d{3})*(?:\.\d+)?|\.\d+)(?:\s*(?:thousand|million|billion|[kKMB])\b)?|-?(?:\d+(?:,\d{3})*(?:\.\d+)?|\.\d+)\s*%(?![A-Za-z0-9])|-?(?:\d+(?:,\d{3})*(?:\.\d+)?|\.\d+)\s+percent\b|-?(?:\d+(?:,\d{3})*(?:\.\d+)?|\.\d+)(?:[\s-]+(?:business[\s-]+days?|calendar[\s-]+days?|days?|weeks?|months?|years?|hours?|hrs?|mins?|minutes?)\b|\s*(?:mg|Mg|mcg|ug|µg|g|kg|ng|mL|ml|L|dL|cm|mm|km|ms|units?|IU|mEq|bpm|mmHg|bps|Hz|kHz|MHz|kW|MW|mV|kV|mol|mmol|Pa|kPa|MPa)\b))/g;
+// Always consume a complete number, even when its unit is missing. Sticky matches
+// then read only at the cursor, so a failed suffix cannot retry every digit.
+const ISO_CURRENCY = 'USD|EUR|GBP|CAD|AUD|CHF|JPY|CNY|INR|SGD|HKD|SEK|NOK|DKK|NZD|MXN|BRL|ZAR';
+const AMOUNT_RE = new RegExp(
+  String.raw`(?:([-−]?)([$€£¥]|\b(?:${ISO_CURRENCY})\b)\s*)?([-−]?(?:\d+(?:,\d{3})*(?:\.\d+)?|\.\d+))`,
+  'g'
+);
+const NEXT_AMOUNT_RE = new RegExp(AMOUNT_RE.source, 'y');
+// A minus attached only to the next value is its sign (e.g. "2025 -5.2%").
+const INTERVAL_RE = /(?:-\s*|\s+-\s+|\s*[–/]\s*|\s+to\s+)/y;
+const MULTIPLIER_RE = /\s*(thousand|million|billion|[kKMB])\b/y;
+const MULTIPLIER_POWER = { thousand: 3, k: 3, K: 3, million: 6, M: 6, billion: 9, B: 9 };
+
+const DURATION = /(?:(?:business|calendar)[\s-]+)?days?|weeks?|months?|years?|hours?|hrs?|mins?|minutes?/;
+const MEASURE = /mg|Mg|mcg|ug|µg|μg|g|kg|ng|mL|ml|ML|L|dL|cm|mm\s*Hg|mm|km|ms|units?|IU|mEq|bpm|bps|Hz|kHz|MHz|kW|MW|mV|kV|mol|mmol|Pa|kPa|MPa/;
+// Give a following amount priority over a trailing ISO code ("Case 1 USD 50").
+const ISO_SUFFIX = String.raw`(?:${ISO_CURRENCY})(?!\s+[-−]?(?:\d|\.\d))`;
+const UNIT_RE = new RegExp(
+  String.raw`(?:[\s-]+(${DURATION.source})\b|\s*(%(?!\w)|(?:percent|${MEASURE.source}|${ISO_SUFFIX})\b))`,
+  'y'
+);
+const DENOMINATOR_RE = new RegExp(
+  String.raw`(?:\s*/\s*|\s+per\s+)(${MEASURE.source}|${DURATION.source}|h|s|secs?|seconds?|doses?)\b`,
+  'y'
+);
 
 const IDENTIFIER_PREFIX_RE =
   /\b(?:section|sec\.|clause|article|art\.|tier|level|part|chapter|item|stage|step|phase|table|figure|fig\.|appendix|schedule|exhibit|form|rule|paragraph|line)\s*[-#]?$/i;
 
-function formatCanonicalNumber(numStr, multiplier = 1) {
-  const n = Number(numStr.replace(/,/g, ''));
-  if (!Number.isFinite(n)) return numStr;
-  const scaled = n * multiplier;
-  // Eliminate floating noise & trailing .0 (100.0 -> "100", 0.5 -> "0.5", 1000000 -> "1000000")
-  return Number(scaled.toPrecision(12)).toString();
+// Case-sensitive unit -> [base unit, power of ten]. Keep the denomination
+// separate from the value, including each factor in a compound denominator.
+const UNIT_SCALE = {
+  kg: ['g', 3], mg: ['g', -3], mcg: ['g', -6], ug: ['g', -6],
+  µg: ['g', -6], μg: ['g', -6], ng: ['g', -9],
+  dL: ['L', -1], mL: ['L', -3], ml: ['L', -3],
+  bps: ['%', -2], percent: ['%', 0],
+};
+
+function canonicalUnit(unit) {
+  if (UNIT_SCALE[unit]) return UNIT_SCALE[unit];
+  if (/^(?:h|hrs?)$/.test(unit)) return ['hour', 0];
+  if (/^mins?$/.test(unit)) return ['minute', 0];
+  if (/^(?:s|secs?|seconds?)$/.test(unit)) return ['second', 0];
+  return [unit.replace(/[\s-]+/g, ' ').replace(/(day|week|month|year|hour|minute|unit|dose)s$/, '$1'), 0];
 }
 
-function normalizeQuantity(raw) {
-  const s = String(raw ?? '').trim().replace(/\s+/g, ' ');
+// Compare decimal digits and an exponent directly. Floating-point rounding can
+// erase cents on large amounts or make exact metric conversions disagree.
+function canonicalNumber(number, power) {
+  const sign = /^[-−]/.test(number) ? '-' : '';
+  const [whole, fraction = ''] = number.slice(sign.length).replace(/,/g, '').split('.');
+  const digits = (whole + fraction).replace(/^0+/, '');
+  if (!digits) return '0';
+  let end = digits.length;
+  while (digits[end - 1] === '0') end -= 1;
+  return `${sign}${digits.slice(0, end)}e${power - fraction.length + digits.length - end}`;
+}
 
-  // 1. Percentages
-  const pct = s.match(/^(-?(?:\d+(?:,\d{3})*(?:\.\d+)?|\.\d+))\s*(?:%|percent)$/i);
-  if (pct) {
-    return `${formatCanonicalNumber(pct[1])}%`;
+function normalizeQuantity({ number, unit, power, denominators }) {
+  const [base, exponent] = canonicalUnit(unit);
+  const units = [base];
+  let scale = power + exponent;
+  for (const denominator of denominators) {
+    const [name, shift] = canonicalUnit(denominator);
+    units.push(name);
+    scale -= shift;
   }
+  return `${canonicalNumber(number, scale)} ${units.join('/')}`;
+}
 
-  // 2. Symbol or ISO currencies with optional k/M/B/thousand/million/billion multipliers
-  const cur = s.match(
-    /^([$€£¥]|USD|EUR|GBP|CAD|AUD|CHF|JPY|CNY|INR|SGD|HKD|SEK|NOK|DKK|NZD|MXN|BRL|ZAR)\s*(-?(?:\d+(?:,\d{3})*(?:\.\d+)?|\.\d+))(?:\s*(thousand|million|billion|k|m|b))?$/i
-  );
-  if (cur) {
-    const prefix = cur[1].length === 1 ? cur[1] : `${cur[1].toUpperCase()} `;
-    const multWord = (cur[3] || '').toLowerCase();
-    const mult =
-      multWord === 'k' || multWord === 'thousand'
-        ? 1e3
-        : multWord === 'm' || multWord === 'million'
-          ? 1e6
-          : multWord === 'b' || multWord === 'billion'
-            ? 1e9
-            : 1;
-    return `${prefix}${formatCanonicalNumber(cur[2], mult)}`;
-  }
+function matchAt(re, text, index) {
+  re.lastIndex = index;
+  return re.exec(text);
+}
 
-  // 3. Number + unit/duration (preserve case on scientific units like mg vs Mg; canonicalize µg/ug/mcg -> mcg and plural durations)
-  const meas = s.match(/^(-?(?:\d+(?:,\d{3})*(?:\.\d+)?|\.\d+))[\s-]*(.+)$/);
-  if (meas) {
-    const num = formatCanonicalNumber(meas[1]);
-    let unit = meas[2].trim().replace(/-/g, ' ').replace(/\s+/g, ' ');
-    if (/^(?:µg|ug|mcg)$/i.test(unit)) {
-      unit = 'mcg';
-    } else if (/^(?:business days?|calendar days?|days?|weeks?|months?|years?|hours?|hrs?|mins?|minutes?|units?)$/i.test(unit)) {
-      unit = unit
-        .toLowerCase()
-        .replace(/^hrs?$/, 'hour')
-        .replace(/^mins?$/, 'minute')
-        .replace(/^minutes$/, 'minute')
-        .replace(/s$/, '');
+function readQuantity(text, amount, inheritedCurrency = '') {
+  const [, sign, prefix, value] = amount;
+  const number = sign ? sign + value : value;
+  let end = amount.index + amount[0].length;
+  const suffix = !prefix && matchAt(UNIT_RE, text, end);
+  let unit = prefix || inheritedCurrency;
+  let power = 0;
+  if (suffix) {
+    unit = suffix[1] || suffix[2].replace(/^mm\s+Hg$/, 'mmHg');
+    end += suffix[0].length;
+  } else if (unit) {
+    const multiplier = matchAt(MULTIPLIER_RE, text, end);
+    if (multiplier) {
+      power = MULTIPLIER_POWER[multiplier[1]];
+      end += multiplier[0].length;
     }
-    return `${num} ${unit}`;
   }
 
-  return s;
+  const denominators = [];
+  let part;
+  while (unit && (part = matchAt(DENOMINATOR_RE, text, end))) {
+    denominators.push(part[1]);
+    end += part[0].length;
+  }
+  return { number, unit, prefix, power, denominators, end };
+}
+
+function readInterval(text, first) {
+  const separator = matchAt(INTERVAL_RE, text, first.end);
+  if (!separator) return null;
+  const amount = matchAt(NEXT_AMOUNT_RE, text, first.end + separator[0].length);
+  if (!amount) return null;
+  const second = readQuantity(text, amount, first.prefix);
+  const pressure = separator[0].trim() === '/';
+  if (!second.unit || (pressure && (first.unit || second.unit !== 'mmHg'))) return null;
+
+  // Apply shared trailing units and rates to the first bound. Keep the ordered
+  // pair in one key so two separate readings cannot ground a spliced reading.
+  if (!first.unit || first.prefix) {
+    first.unit ||= second.unit;
+    if (!first.denominators.length) first.denominators = second.denominators;
+  }
+  const norm = `${normalizeQuantity(first)} ${pressure ? '/' : 'to'} ${normalizeQuantity(second)}`;
+  return { norm, end: second.end };
 }
 
 function extractQuantities(text) {
   const s = String(text ?? '').replace(SPELLED_PAREN_NUM_RE, '$1');
   const found = [];
-  QUANTITY_RE.lastIndex = 0;
-  let m;
-  while ((m = QUANTITY_RE.exec(s)) !== null) {
-    const start = m.index;
-    // Skip alphanumeric codes (CYP3A4, V2) and avoid slicing mid-decimal (.5 mg matches starting at '.')
+  AMOUNT_RE.lastIndex = 0;
+  let amount;
+  while ((amount = AMOUNT_RE.exec(s)) !== null) {
+    const start = amount.index;
     if (start > 0 && /[A-Za-z0-9_.]/.test(s[start - 1])) continue;
-    const prefix = s.slice(Math.max(0, start - 20), start);
-    if (IDENTIFIER_PREFIX_RE.test(prefix)) continue;
-    const raw = m[0].trim();
-    const norm = normalizeQuantity(raw);
-    if (norm) found.push({ raw, norm });
+    if (IDENTIFIER_PREFIX_RE.test(s.slice(Math.max(0, start - 20), start))) continue;
+
+    const first = readQuantity(s, amount);
+    const interval = readInterval(s, first);
+    if (!interval && !first.unit) continue;
+    const end = interval ? interval.end : first.end;
+    AMOUNT_RE.lastIndex = end;
+    found.push({
+      raw: s.slice(start, end),
+      norm: interval ? interval.norm : normalizeQuantity(first),
+      count: interval ? 2 : 1,
+    });
   }
   return found;
 }
-
 /**
  * Runs deterministic structural, quote-grounding, negation/carve-out preservation,
  * quantitative-fidelity, and placeholder verification on any (sourceText, draftText) pair.
@@ -374,7 +433,8 @@ export function verifyDocumentClaims(sourceText, draftText) {
   // DOC-02: Numeric, Currency, Percentage & Unit Fidelity
   const draftQuants = extractQuantities(draft);
   const sourceQuants = extractQuantities(source);
-  if (!draftQuants.length) {
+  const quantityCount = draftQuants.reduce((total, q) => total + q.count, 0);
+  if (!quantityCount) {
     checks.push({
       id: 'DOC-02',
       name: 'Numeric, Currency & Unit Fidelity',
@@ -389,7 +449,7 @@ export function verifyDocumentClaims(sourceText, draftText) {
       name: 'Numeric, Currency & Unit Fidelity',
       severity: 'major',
       status: 'fail',
-      summary: `Draft cites ${draftQuants.length} quantitative figure${draftQuants.length === 1 ? '' : 's'} with no source document attached.`,
+      summary: `Draft cites ${quantityCount} quantitative figure${quantityCount === 1 ? '' : 's'} with no source document attached.`,
       evidence: draftQuants.map((q) => `Unverified figure: ${q.raw}`),
     });
   } else {
@@ -421,9 +481,9 @@ export function verifyDocumentClaims(sourceText, draftText) {
         severity: 'major',
         status: 'pass',
         summary:
-          draftQuants.length === 1
+          quantityCount === 1
             ? '1 extracted figure appears in the source (entity-to-value binding requires semantic review).'
-            : `All ${draftQuants.length} extracted figures appear in the source (entity-to-value binding requires semantic review).`,
+            : `All ${quantityCount} extracted figures appear in the source (entity-to-value binding requires semantic review).`,
         evidence: [],
       });
     }
@@ -508,7 +568,7 @@ export function verifyDocumentClaims(sourceText, draftText) {
     criticalCount: failures.filter((c) => c.severity === 'critical').length,
     majorCount: failures.filter((c) => c.severity === 'major').length,
     quotedCount: draftQuotes.length,
-    quantityCount: draftQuants.length,
+    quantityCount,
     elapsedMs,
     llmTokensUsed: 0,
     costUsd: 0,

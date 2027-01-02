@@ -1634,6 +1634,162 @@ test('Non-MCQ Document & Claim Verifier catches negation-truncated quotes, numer
   assert.equal(gradeHybridResponse('"The greenhouse fans stalled at noon; the seedlings wilted within an hour."').verdict, 'pass');
 });
 
+function assertDoc02(source, draft, status, count) {
+  const audit = verifyDocumentClaims(source, draft);
+  const check = findCheck(audit, 'DOC-02');
+  const label = `${source.slice(0, 80)} -> ${draft.slice(0, 80)}`;
+  assert.equal(check.status, status, label);
+  assert.equal(audit.quantityCount, count, label);
+  return check;
+}
+
+test('DOC-02 checks both ordered bounds and both blood pressure readings', () => {
+  for (const [source, draft] of [
+    ['10-20 mg', '5-20 mg'],
+    ['10–20 mg', '10–30 mg'],
+    ['10-20 mg', '20-10 mg'],
+    ['3 to 5 business days', '1 to 5 business days'],
+    ['3 to 5 business days', '3 to 5 calendar days'],
+    ['2.5 to 5%', '2 to 5%'],
+    ['$10,000–$25,000', '$11,000–$25,000'],
+    ['$10k-$25k', '$10k-$26k'],
+    ['USD 10-20', 'USD 5-20'],
+    ['USD 10-20', 'USD 10 to 20 EUR'],
+    ['10-20 USD', '5-20 USD'],
+    ['120/80 mmHg', '140/80 mmHg'],
+    ['120/80 mm Hg', '140/80 mm Hg'],
+    ['120/80 mmHg', '120/90 mmHg'],
+    ['120/80 mmHg', '80/120 mmHg'],
+    ['120/80 mmHg and 140/90 mmHg', '140/80 mmHg'],
+    ['1-2 mg/kg', '1-2 mg'],
+    ['1-2 mg/kg', '1 mg to 2 mg/kg'],
+    ['1-2 mg/kg', '1 mg/kg to 2 mg'],
+  ]) {
+    assertDoc02(source, draft, 'fail', 2);
+  }
+});
+
+test('DOC-02 recognizes equivalent intervals with shared units, currency and rates', () => {
+  for (const [source, draft] of [
+    ['10-20 mg', '10 to 20 mg'],
+    ['10–20 mg', '10-20 mg'],
+    ['10 - 20 mg', '10 mg to 20 mg'],
+    ['3 to 5 business days', '3–5 business days'],
+    ['2.5 to 5%', '2.50%-5%'],
+    ['$10,000–$25,000', '$10k-$25k'],
+    ['USD 10-20', 'USD 10 to USD 20'],
+    ['USD 10-20/month', 'USD 10 to 20 USD per month'],
+    ['10-20 USD', 'USD 10–20'],
+    ['120/80 mmHg', '120 / 80 mmHg'],
+    ['120/80 mmHg', '120/80 mm Hg'],
+    ['.5–1 g/dL', '500 to 1,000 mg/dL'],
+    ['$100-$200/month', '$100 per month to $200 per month'],
+    ['-5 to -3 mg', '-5–-3 mg'],
+  ]) {
+    assertDoc02(source, draft, 'pass', 2);
+    assertDoc02(draft, source, 'pass', 2);
+  }
+});
+
+test('DOC-02 keeps negative scalars signed and ignores identifiers and untyped numbers', () => {
+  for (const amount of ['5.2%', '3 mg', '.5 mg/kg', '50 bps']) {
+    assertDoc02(`-${amount}`, `-${amount}`, 'pass', 1);
+    assertDoc02(amount, `-${amount}`, 'fail', 1);
+    assertDoc02(`-${amount}`, amount, 'fail', 1);
+  }
+  const ids = 'Section 4.2, Article 2-4, Tier-2, CYP3A4, V2, A5mg, 2025-01-02, 10/20.';
+  assertDoc02('', ids, 'skip', 0);
+  assertDoc02('10–20 mg', `${ids} Give 10-20 mg.`, 'pass', 2);
+  assertDoc02('30-day notice', 'thirty (30) days', 'pass', 1);
+  assertDoc02('-5.2% and -3 mg', '-5.2% -3 mg', 'pass', 2);
+  assertDoc02('-5.2%', '2025 -5.2%', 'pass', 1);
+  assertDoc02('Case 1 USD 50/hour', 'Case 1 USD 60/hour', 'fail', 1);
+});
+
+test('DOC-02 preserves each denominator and reports the full changed rate', () => {
+  for (const [source, draft] of [
+    ['5 mg/kg', '5 mg'],
+    ['5 mg/mL', '5 mg/dL'],
+    ['2 mcg/kg/min', '2 mcg/kg'],
+    ['2 mcg/kg/min', '2 mcg/kg/hr'],
+    ['5 mg/kg', '5 mg/kg/second'],
+    ['5 mg/kg', '5 mg/kg/dose'],
+    ['3 mmol/L', '3 mmol'],
+    ['4 mEq/L', '4 mEq'],
+    ['1 g/dL', '1,000 mg'],
+    ['7 IU/mL', '7 IU'],
+    ['5 mg/day', '5 mg/hour'],
+    ['50 mL/hr', '50 mL'],
+    ['$100/month', '$100'],
+    ['$100/month', '$100/year'],
+    ['USD 50/hour', 'USD 50/day'],
+    ['5%/year', '5%'],
+    ['5% per year', '5% per month'],
+  ]) {
+    const check = assertDoc02(source, draft, 'fail', 1);
+    assert.ok(check.evidence.some((line) => line.includes(draft)), draft);
+    assertDoc02(draft, source, 'fail', 1);
+  }
+});
+
+test('DOC-02 accepts equivalent rate spellings and exact metric and basis point conversions', () => {
+  for (const [source, draft] of [
+    ['$100/month', '$100 per month'],
+    ['USD 50/hour', 'USD 50 per hr'],
+    ['5%/year', '5 percent per year'],
+    ['50 mL/hr', '50 mL/h'],
+    ['50 mL/sec', '50 mL per second'],
+    ['2 mcg/kg/min', '2 µg / kg / minute'],
+    ['1,000 mg', '1 g'],
+    ['0.5 g', '500 mg'],
+    ['1,000 mcg', '1 mg'],
+    ['50 µg', '50 mcg'],
+    ['50 ug', '.05 mg'],
+    ['1,000 mL', '1 L'],
+    ['100 mL', '1 dL'],
+    ['50 bps', '0.5%'],
+    ['100 bps', '1%'],
+    ['-50 bps/year', '-.5% per year'],
+    ['1 g/dL', '1,000 mg/dL'],
+    ['0.125 mg/kg', '125 mcg/kg'],
+  ]) {
+    assertDoc02(source, draft, 'pass', 1);
+    assertDoc02(draft, source, 'pass', 1);
+  }
+});
+
+test('DOC-02 keeps SI case, scale, currency and exact decimal differences', () => {
+  for (const [source, draft] of [
+    ['5 mg', '5 Mg'],
+    ['5 mL', '5 ML'],
+    ['5 mg/mL', '5 mg/ML'],
+    ['1 mg', '1 mcg'],
+    ['1 L', '1 dL'],
+    ['50 bps', '50%'],
+    ['USD 50/hour', 'EUR 50/hour'],
+    ['1 g', '1000.0000000001 mg'],
+    ['$10,000,000,000.01', '$10,000,000,000.02'],
+  ]) {
+    assertDoc02(source, draft, 'fail', 1);
+    assertDoc02(draft, source, 'fail', 1);
+  }
+});
+
+test('DOC-02 scans large mixed documents and long unitless digit runs in linear time', () => {
+  const row = 'Section 4.2: CYP3A4, 10–20 mg/kg, 120/80 mmHg, $100/month, 50 bps. ';
+  const scan = (n) => {
+    const text = row.repeat(n) + '9'.repeat(64 * n) + 'x. ';
+    assert.ok(text.length >= 50 * 1024);
+    const start = performance.now();
+    assertDoc02(text + '3-5 business days', text + '1-5 business days', 'fail', 6 * n + 2);
+    return performance.now() - start;
+  };
+  scan(512);
+  const small = Math.min(scan(512), scan(512), scan(512));
+  const large = Math.min(scan(2048), scan(2048), scan(2048));
+  assert.ok(large < small * 9 + 15, `DOC-02 at 4x size took ${large} ms vs ${small} ms`);
+});
+
 test('Public copy hygiene, safe-DOM, and privacy checks', () => {
   for (const field of ['email', 'linkedinUrl', 'xUrl', 'substackUrl', 'githubUrl']) {
     assert.ok(SITE_CONFIG[field]);
