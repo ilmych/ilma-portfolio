@@ -1739,6 +1739,34 @@ test('DOC-02 keeps negative scalars signed and ignores identifiers and untyped n
   assertDoc02('$100', '$100 per the agreement.', 'pass', 1);
 });
 
+test('DOC-02 separates schedule labels, years and recipient counts from quantitative bounds', () => {
+  for (const [text, scalar, invented] of [
+    ['Reduce the dose on day 3 to 5 mg daily.', 'Reduce the dose to 5 mg daily.', '3 to 5 mg'],
+    ['Week 2 – 10 mg daily.', 'Week 2 dose is 10 mg daily.', '2–10 mg'],
+    ['Year 2 - $25,000.', 'The Year 2 fee is $25,000.', '$2-$25,000'],
+    ['Rates rose in 2024 to 5%.', 'Rates rose to 5%.', '2024 to 5%'],
+    ['Transfer $10,000 to 3 accounts.', 'Transfer $10,000.', '$10,000-$3'],
+    ['Send USD 100 to 2 employees.', 'Send USD 100.', 'USD 100-2'],
+  ]) {
+    assertDoc02(text, scalar, 'pass', 1);
+    assertDoc02(scalar, text, 'pass', 1);
+    assertDoc02(text, invented, 'fail', 2);
+  }
+  assertDoc02('Week 1 – 5 mg; Week 2 – 10 mg daily.', '5 mg and 10 mg', 'pass', 2);
+  assertDoc02('Year 1 - $10,000; Year 2 - $25,000.', '$10,000 and $25,000', 'pass', 2);
+  assertDoc02('Week 2 – 10 to 20 mg', '10-20 mg', 'pass', 2);
+  assertDoc02('Pay $10 to 25 per month.', '$10-$25/month', 'pass', 2);
+  assertDoc02('Rates rose in 2024 to 5%.', 'Rates rose in 2024 to 6%.', 'fail', 1);
+});
+
+test('DOC-02 distinguishes a word hyphen from a signed currency amount', () => {
+  const check = assertDoc02('A sub-$900 fee applies.', 'A sub-$500 fee applies.', 'fail', 1);
+  assert.deepEqual(check.evidence, ['Draft figure not in source: $500', 'Source figures found: $900']);
+  assertDoc02('$500', 'A sub-$500 fee applies.', 'pass', 1);
+  assertDoc02('-$500', 'A sub-$500 fee applies.', 'fail', 1);
+  assertDoc02('A credit line $50,000', 'A credit line $90,000', 'fail', 1);
+});
+
 test('DOC-02 preserves each denominator and reports the full changed rate', () => {
   for (const [source, draft] of [
     ['5 mg/kg', '5 mg'],
@@ -1760,10 +1788,21 @@ test('DOC-02 preserves each denominator and reports the full changed rate', () =
     ['1 g/dL', '1,000 mg'],
     ['7 IU/mL', '7 IU'],
     ['5 mg/day', '5 mg/hour'],
+    ['10 mg/kg/d', '10 mg/kg/wk'],
+    ['5 mg/tablet', '5 mg/capsule'],
+    ['5 mg/vial', '5 mg'],
+    ['5 mg/kg/infusion', '5 mg/kg'],
+    ['10 IU/spray', '10 IU/actuation'],
+    ['10 mg/kg/device', '10 mg/kg'],
+    ['$100/constructor', '$100'],
+    ['$5/transaction', '$5/filing'],
     ['50 mL/hr', '50 mL'],
     ['$100/month', '$100'],
     ['$100/month', '$100/year'],
     ['$20/user/month', '$20/month'],
+    ['$2 million per occurrence', '$2 million per claim'],
+    ['$5,000 per quarter', '$5,000 per employee'],
+    ['$5,000 per calendar year', '$5,000 per calendar month'],
     ['USD 50/hour', 'USD 50/day'],
     ['5%/year', '5%'],
     ['5% per year', '5% per month'],
@@ -1779,6 +1818,14 @@ test('DOC-02 accepts equivalent rate spellings and exact metric and basis point 
     ['$100/month', '$100 per month'],
     ['$100/mo', '$100 per month'],
     ['$20/user/month', '$20 per user per month'],
+    ['$2 million per occurrence', '$2M/occurrence'],
+    ['$5,000 per calendar year', '$5k/calendar-year'],
+    ['5 mg/tablet', '5 mg per tablet'],
+    ['5 mg/vial', '5 mg per vial'],
+    ['10 mg/sachet', '10 mg per sachet'],
+    ['$5/transaction', '$5 per transaction'],
+    ['10 mg/kg/d', '10 mg/kg per day'],
+    ['10 mg/kg/wk', '10 mg/kg per week'],
     ['USD 50/hour', 'USD 50 per hr'],
     ['5%/year', '5 percent per year'],
     ['5%/yr', '5% per annum'],
@@ -1820,6 +1867,7 @@ test('DOC-02 keeps SI case, scale, currency and exact decimal differences', () =
   for (const [source, draft] of [
     ['5 mg', '5 Mg'],
     ['5 mg', '5 MG'],
+    ['5 kg', '5 KG'],
     ['5 mL', '5 ML'],
     ['5 mL', '5 Ml'],
     ['5 mg/mL', '5 mg/ML'],

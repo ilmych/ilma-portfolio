@@ -203,8 +203,9 @@ const SPELLED_PAREN_NUM_RE =
 // then read only at the cursor, so a failed suffix cannot retry every digit.
 const ISO_CURRENCY = 'USD|EUR|GBP|CAD|AUD|CHF|JPY|CNY|INR|SGD|HKD|SEK|NOK|DKK|NZD|MXN|BRL|ZAR';
 const DECIMAL = /\d+(?:,\d{3})*(?:\.\d+)?|\.\d+/;
+// A currency sign can follow a unary minus, but the hyphen in "sub-$500" belongs to the word.
 const AMOUNT_RE = new RegExp(
-  String.raw`(?:([-−]?)([$€£¥]|\b(?:${ISO_CURRENCY})\b)\s*)?([-−]?(?:${DECIMAL.source}))`,
+  String.raw`(?:(\B[-−])?([$€£¥]|\b(?:${ISO_CURRENCY})\b)\s*)?([-−]?(?:${DECIMAL.source}))`,
   'g'
 );
 const NEXT_AMOUNT_RE = new RegExp(AMOUNT_RE.source, 'y');
@@ -215,15 +216,22 @@ const MULTIPLIER_POWER = { thousand: 3, k: 3, K: 3, million: 6, M: 6, billion: 9
 
 // Match prose separately so its capitalization never changes a scientific symbol.
 const WORD_UNIT = /(?:(?:business|calendar)[\s-]+)?day|week|month|year|hour|hr|min|minute|unit|basis[\s-]+point|percent|(?:kilo|milli|micro)?gram|(?:milli|deci)?lit(?:er|re)/;
-const MEASURE = /[mM][gG]|mcg|[uµμ]g|g|kg|ng|[mM][lL]|[µμ]L|L|dL|cm|mm\s*Hg|mm|km|ms|units?|IU|[mM]Eq|bpm|bps|BPS|[mkM]?Hz|[mkM][WV]|[mM]?mol|[mkM]?Pa/;
+const MEASURE = /[mMkK][gG]|mcg|[uµμ]g|g|ng|[mM][lL]|[µμ]L|L|dL|cm|mm\s*Hg|mm|km|ms|units?|IU|[mM]Eq|bpm|bps|BPS|[mkM]?Hz|[mkM][WV]|[mM]?mol|[mkM]?Pa/;
 // Give a following amount priority over a trailing ISO code ("Case 1 USD 50").
 const ISO_SUFFIX = String.raw`(?:${ISO_CURRENCY})(?!\s+[-−]?(?:\d|\.\d))`;
 const SYMBOL_RE = new RegExp(String.raw`(?:\s*|-)(${MEASURE.source}|${ISO_SUFFIX}|%)(?!\w)`, 'y');
 const WORD_RE = new RegExp(String.raw`[\s-]+(${WORD_UNIT.source})s?\b`, 'iy');
 const RATE_RE = /(?:\s*\/\s*|\s+per\s+)/iy;
 const RATE_FACTOR_RE = new RegExp(String.raw`(${DECIMAL.source})\s*`, 'y');
-const RATE_SYMBOL_RE = new RegExp(String.raw`(${MEASURE.source}|h|s|m[2²])(?!\w)`, 'y');
-const RATE_WORD_RE = new RegExp(String.raw`(${WORD_UNIT.source}|sec|second|dose|user|mo|yr|annum)s?\b`, 'iy');
+const RATE_SYMBOL_RE = new RegExp(String.raw`(${MEASURE.source}|h|s|d|m[2²])(?!\w)`, 'y');
+const RECIPIENT = /(?:bank[\s-]+)?account|recipient|vendor|user|employee|customer|client|person|people/;
+const RECIPIENT_RE = new RegExp(String.raw`\s+(?:${RECIPIENT.source})s?\b`, 'iy');
+const RATE_PERIOD = /sec|second|wk|mo|yr|annum|quarter|calendar[\s-]+(?:week|month|quarter|year)/;
+const RATE_COUNT = /dose|tablet|capsule|vial|infusion|spray|actuation|sachet|occurrence|claim|transaction|filing/;
+const RATE_WORD_RE = new RegExp(
+  String.raw`(${WORD_UNIT.source}|${RECIPIENT.source}|${RATE_PERIOD.source}|${RATE_COUNT.source})s?\b`,
+  'iy'
+);
 
 const IDENTIFIER_PREFIX_RE =
   /(?:\b(?:sections?|subsections?|sec\.|clauses?|articles?|art\.|tier|level|part|chapter|item|stage|step|phase|table|figure|fig\.|appendix|schedule|exhibit|form|rule|paragraph|line)|§)\s*[-#]?$/i;
@@ -242,11 +250,12 @@ const UNIT_ALIASES = {
   gram: 'g', kilogram: 'kg', milligram: 'mg', microgram: 'mcg',
   liter: 'L', litre: 'L', deciliter: 'dL', decilitre: 'dL', milliliter: 'mL', millilitre: 'mL',
   'basis point': 'bps', BPS: 'bps', h: 'hour', hr: 'hour', min: 'minute', s: 'second', sec: 'second',
-  mo: 'month', yr: 'year', annum: 'year', 'm²': 'm2', 'mm Hg': 'mmHg', units: 'unit',
+  d: 'day', wk: 'week', mo: 'month', yr: 'year', annum: 'year', people: 'person',
+  'm²': 'm2', 'mm Hg': 'mmHg', units: 'unit',
 };
 
 function canonicalUnit(unit) {
-  return UNIT_SCALE[unit] || [unit, 0];
+  return Object.hasOwn(UNIT_SCALE, unit) ? UNIT_SCALE[unit] : [unit, 0];
 }
 
 // Compare decimal digits and an exponent directly. Floating-point rounding can
@@ -281,10 +290,14 @@ function matchAt(re, text, index) {
   return re.exec(text);
 }
 
-function readUnit(text, index, denominator = false) {
-  const symbol = matchAt(denominator ? RATE_SYMBOL_RE : SYMBOL_RE, text, index);
-  const match = symbol || matchAt(denominator ? RATE_WORD_RE : WORD_RE, text, index);
-  if (!match) return null;
+function readUnit(text, index, rate = '') {
+  const symbol = matchAt(rate ? RATE_SYMBOL_RE : SYMBOL_RE, text, index);
+  const match = symbol || matchAt(rate ? RATE_WORD_RE : WORD_RE, text, index);
+  if (!match) {
+    // Preserve an unfamiliar attached denominator verbatim. "Per" can also introduce prose.
+    const token = rate === '/' && matchAt(/[A-Za-zµμ]+(?!\w)/y, text, index);
+    return token ? { unit: token[0], end: index + token[0].length } : null;
+  }
   const name = (symbol ? match[1] : match[1].toLowerCase()).replace(/[\s-]+/g, ' ');
   return { unit: UNIT_ALIASES[name] || name, end: index + match[0].length };
 }
@@ -312,7 +325,7 @@ function readQuantity(text, amount, inheritedCurrency = '') {
   while (unit && (rate = matchAt(RATE_RE, text, end))) {
     const start = end + rate[0].length;
     const factor = matchAt(RATE_FACTOR_RE, text, start);
-    const part = readUnit(text, start + (factor ? factor[0].length : 0), true);
+    const part = readUnit(text, start + (factor ? factor[0].length : 0), rate[0]);
     // Keep lists of separate strengths such as "5 mg/10 mg" independent.
     if (!part || (factor && canonicalUnit(part.unit)[0] === canonicalUnit(unit)[0])) break;
     denominators.push({ unit: part.unit, factor: factor?.[1] });
@@ -334,6 +347,11 @@ function readInterval(text, first, context) {
   if (!separator) return null;
   const word = separator[1]?.toLowerCase();
   if (word === 'and' && !/\bbetween\s+$/i.test(context)) return null;
+  // In "week 2 – 10 mg" and "in 2024 to 5%", leave the typed figure for the next scan.
+  if (!first.unit && (word === 'to' || /^\s+[-–]/.test(separator[0]))) {
+    if (/\b(?:day|week|month|quarter|year)\s+$/i.test(context)) return null;
+    if (/^(?:19|20)\d{2}$/.test(first.number) && /\b(?:in|during|since|until)\s+$/i.test(context)) return null;
+  }
   const amount = matchAt(NEXT_AMOUNT_RE, text, first.end + separator[0].length);
   if (!amount) return null;
   const second = readQuantity(text, amount, first.prefix);
@@ -344,7 +362,7 @@ function readInterval(text, first, context) {
   if (first.prefix && !second.prefix && second.unit === first.prefix) {
     if (!first.power && second.power && !largerMagnitude(first.number, second.number)) first.power = second.power;
     const bareCount = second.end === amount.index + amount[0].length;
-    if (word === 'to' && bareCount && matchAt(/\s+(?:vendors?|recipients?|users?|people)\b/iy, text, second.end)) return null;
+    if (word === 'to' && bareCount && matchAt(RECIPIENT_RE, text, second.end)) return null;
   }
 
   // Apply shared trailing units and rates to the first bound. Keep the ordered
@@ -366,7 +384,7 @@ function extractQuantities(text) {
     const start = amount.index;
     if (start > 0 && /[A-Za-z0-9_.]/.test(s[start - 1])) continue;
     const context = s.slice(Math.max(0, start - 20), start);
-    if (IDENTIFIER_PREFIX_RE.test(context)) continue;
+    if (!amount[2] && IDENTIFIER_PREFIX_RE.test(context)) continue;
 
     const first = readQuantity(s, amount);
     const interval = readInterval(s, first, context);
