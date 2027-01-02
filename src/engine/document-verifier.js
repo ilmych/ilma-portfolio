@@ -202,31 +202,31 @@ const SPELLED_PAREN_NUM_RE =
 // Always consume a complete number, even when its unit is missing. Sticky matches
 // then read only at the cursor, so a failed suffix cannot retry every digit.
 const ISO_CURRENCY = 'USD|EUR|GBP|CAD|AUD|CHF|JPY|CNY|INR|SGD|HKD|SEK|NOK|DKK|NZD|MXN|BRL|ZAR';
+const DECIMAL = /\d+(?:,\d{3})*(?:\.\d+)?|\.\d+/;
 const AMOUNT_RE = new RegExp(
-  String.raw`(?:([-−]?)([$€£¥]|\b(?:${ISO_CURRENCY})\b)\s*)?([-−]?(?:\d+(?:,\d{3})*(?:\.\d+)?|\.\d+))`,
+  String.raw`(?:([-−]?)([$€£¥]|\b(?:${ISO_CURRENCY})\b)\s*)?([-−]?(?:${DECIMAL.source}))`,
   'g'
 );
 const NEXT_AMOUNT_RE = new RegExp(AMOUNT_RE.source, 'y');
 // A minus attached only to the next value is its sign (e.g. "2025 -5.2%").
-const INTERVAL_RE = /(?:-\s*|\s+-\s+|\s*[–/]\s*|\s+to\s+)/y;
+const INTERVAL_RE = /(?:-\s*|\s+-\s+|\s*[–/]\s*|\s+(to|and)\s+)/iy;
 const MULTIPLIER_RE = /\s*(thousand|million|billion|[kKMB])\b/y;
 const MULTIPLIER_POWER = { thousand: 3, k: 3, K: 3, million: 6, M: 6, billion: 9, B: 9 };
 
-const DURATION = /(?:(?:business|calendar)[\s-]+)?days?|weeks?|months?|years?|hours?|hrs?|mins?|minutes?/;
-const MEASURE = /mg|Mg|mcg|ug|µg|μg|g|kg|ng|mL|ml|ML|L|dL|cm|mm\s*Hg|mm|km|ms|units?|IU|mEq|bpm|bps|Hz|kHz|MHz|kW|MW|mV|kV|mol|mmol|Pa|kPa|MPa/;
+// Match prose separately so its capitalization never changes a scientific symbol.
+const WORD_UNIT = /(?:(?:business|calendar)[\s-]+)?day|week|month|year|hour|hr|min|minute|unit|basis[\s-]+point|percent|(?:kilo|milli|micro)?gram|(?:milli|deci)?lit(?:er|re)/;
+const MEASURE = /[mM][gG]|mcg|[uµμ]g|g|kg|ng|[mM][lL]|[µμ]L|L|dL|cm|mm\s*Hg|mm|km|ms|units?|IU|[mM]Eq|bpm|bps|BPS|[mkM]?Hz|[mkM][WV]|[mM]?mol|[mkM]?Pa/;
 // Give a following amount priority over a trailing ISO code ("Case 1 USD 50").
 const ISO_SUFFIX = String.raw`(?:${ISO_CURRENCY})(?!\s+[-−]?(?:\d|\.\d))`;
-const UNIT_RE = new RegExp(
-  String.raw`(?:[\s-]+(${DURATION.source})\b|\s*(%(?!\w)|(?:percent|${MEASURE.source}|${ISO_SUFFIX})\b))`,
-  'y'
-);
-const DENOMINATOR_RE = new RegExp(
-  String.raw`(?:\s*/\s*|\s+per\s+)(${MEASURE.source}|${DURATION.source}|h|s|secs?|seconds?|doses?)\b`,
-  'y'
-);
+const SYMBOL_RE = new RegExp(String.raw`(?:\s*|-)(${MEASURE.source}|${ISO_SUFFIX}|%)(?!\w)`, 'y');
+const WORD_RE = new RegExp(String.raw`[\s-]+(${WORD_UNIT.source})s?\b`, 'iy');
+const RATE_RE = /(?:\s*\/\s*|\s+per\s+)/iy;
+const RATE_FACTOR_RE = new RegExp(String.raw`(${DECIMAL.source})\s*`, 'y');
+const RATE_SYMBOL_RE = new RegExp(String.raw`(${MEASURE.source}|h|s|m[2²])(?!\w)`, 'y');
+const RATE_WORD_RE = new RegExp(String.raw`(${WORD_UNIT.source}|sec|second|dose|user|mo|yr|annum)s?\b`, 'iy');
 
 const IDENTIFIER_PREFIX_RE =
-  /\b(?:section|sec\.|clause|article|art\.|tier|level|part|chapter|item|stage|step|phase|table|figure|fig\.|appendix|schedule|exhibit|form|rule|paragraph|line)\s*[-#]?$/i;
+  /(?:\b(?:sections?|subsections?|sec\.|clauses?|articles?|art\.|tier|level|part|chapter|item|stage|step|phase|table|figure|fig\.|appendix|schedule|exhibit|form|rule|paragraph|line)|§)\s*[-#]?$/i;
 
 // Case-sensitive unit -> [base unit, power of ten]. Keep the denomination
 // separate from the value, including each factor in a compound denominator.
@@ -234,39 +234,46 @@ const UNIT_SCALE = {
   kg: ['g', 3], mg: ['g', -3], mcg: ['g', -6], ug: ['g', -6],
   µg: ['g', -6], μg: ['g', -6], ng: ['g', -9],
   dL: ['L', -1], mL: ['L', -3], ml: ['L', -3],
+  µL: ['L', -6], μL: ['L', -6],
   bps: ['%', -2], percent: ['%', 0],
 };
 
+const UNIT_ALIASES = {
+  gram: 'g', kilogram: 'kg', milligram: 'mg', microgram: 'mcg',
+  liter: 'L', litre: 'L', deciliter: 'dL', decilitre: 'dL', milliliter: 'mL', millilitre: 'mL',
+  'basis point': 'bps', BPS: 'bps', h: 'hour', hr: 'hour', min: 'minute', s: 'second', sec: 'second',
+  mo: 'month', yr: 'year', annum: 'year', 'm²': 'm2', 'mm Hg': 'mmHg', units: 'unit',
+};
+
 function canonicalUnit(unit) {
-  if (UNIT_SCALE[unit]) return UNIT_SCALE[unit];
-  if (/^(?:h|hrs?)$/.test(unit)) return ['hour', 0];
-  if (/^mins?$/.test(unit)) return ['minute', 0];
-  if (/^(?:s|secs?|seconds?)$/.test(unit)) return ['second', 0];
-  return [unit.replace(/[\s-]+/g, ' ').replace(/(day|week|month|year|hour|minute|unit|dose)s$/, '$1'), 0];
+  return UNIT_SCALE[unit] || [unit, 0];
 }
 
 // Compare decimal digits and an exponent directly. Floating-point rounding can
 // erase cents on large amounts or make exact metric conversions disagree.
-function canonicalNumber(number, power) {
+function decimalParts(number) {
   const sign = /^[-−]/.test(number) ? '-' : '';
   const [whole, fraction = ''] = number.slice(sign.length).replace(/,/g, '').split('.');
   const digits = (whole + fraction).replace(/^0+/, '');
-  if (!digits) return '0';
+  if (!digits) return ['0', 0];
   let end = digits.length;
   while (digits[end - 1] === '0') end -= 1;
-  return `${sign}${digits.slice(0, end)}e${power - fraction.length + digits.length - end}`;
+  return [sign + digits.slice(0, end), digits.length - end - fraction.length];
 }
 
 function normalizeQuantity({ number, unit, power, denominators }) {
+  const [value, offset] = decimalParts(number);
   const [base, exponent] = canonicalUnit(unit);
   const units = [base];
-  let scale = power + exponent;
+  let scale = offset + power + exponent;
   for (const denominator of denominators) {
-    const [name, shift] = canonicalUnit(denominator);
-    units.push(name);
-    scale -= shift;
+    const [name, shift] = canonicalUnit(denominator.unit);
+    // Move only powers of ten into the scale. Keep explicit factors like /24 hours.
+    const [digits, factorPower] = denominator.factor ? decimalParts(denominator.factor) : ['1', 0];
+    units.push(digits === '1' ? name : `${digits}*${name}`);
+    scale -= shift + factorPower;
   }
-  return `${canonicalNumber(number, scale)} ${units.join('/')}`;
+  return `${value}e${value === '0' ? 0 : scale} ${units.join('/')}`;
 }
 
 function matchAt(re, text, index) {
@@ -274,16 +281,24 @@ function matchAt(re, text, index) {
   return re.exec(text);
 }
 
+function readUnit(text, index, denominator = false) {
+  const symbol = matchAt(denominator ? RATE_SYMBOL_RE : SYMBOL_RE, text, index);
+  const match = symbol || matchAt(denominator ? RATE_WORD_RE : WORD_RE, text, index);
+  if (!match) return null;
+  const name = (symbol ? match[1] : match[1].toLowerCase()).replace(/[\s-]+/g, ' ');
+  return { unit: UNIT_ALIASES[name] || name, end: index + match[0].length };
+}
+
 function readQuantity(text, amount, inheritedCurrency = '') {
   const [, sign, prefix, value] = amount;
   const number = sign ? sign + value : value;
   let end = amount.index + amount[0].length;
-  const suffix = !prefix && matchAt(UNIT_RE, text, end);
+  const suffix = !prefix && readUnit(text, end);
   let unit = prefix || inheritedCurrency;
   let power = 0;
   if (suffix) {
-    unit = suffix[1] || suffix[2].replace(/^mm\s+Hg$/, 'mmHg');
-    end += suffix[0].length;
+    unit = suffix.unit;
+    end = suffix.end;
   } else if (unit) {
     const multiplier = matchAt(MULTIPLIER_RE, text, end);
     if (multiplier) {
@@ -293,22 +308,44 @@ function readQuantity(text, amount, inheritedCurrency = '') {
   }
 
   const denominators = [];
-  let part;
-  while (unit && (part = matchAt(DENOMINATOR_RE, text, end))) {
-    denominators.push(part[1]);
-    end += part[0].length;
+  let rate;
+  while (unit && (rate = matchAt(RATE_RE, text, end))) {
+    const start = end + rate[0].length;
+    const factor = matchAt(RATE_FACTOR_RE, text, start);
+    const part = readUnit(text, start + (factor ? factor[0].length : 0), true);
+    // Keep lists of separate strengths such as "5 mg/10 mg" independent.
+    if (!part || (factor && canonicalUnit(part.unit)[0] === canonicalUnit(unit)[0])) break;
+    denominators.push({ unit: part.unit, factor: factor?.[1] });
+    end = part.end;
   }
   return { number, unit, prefix, power, denominators, end };
 }
 
-function readInterval(text, first) {
+// A single trailing multiplier can apply to both bounds ($10-25k), but a
+// larger first amount already has its own scale ($500-1k).
+function largerMagnitude(left, right) {
+  const [[a, x = ''], [b, y = '']] = [left, right].map((n) => n.replace(/[,−-]/g, '').replace(/^0+/, '').split('.'));
+  if (a.length !== b.length) return a.length > b.length;
+  return a !== b ? a > b : x.padEnd(y.length, '0') > y.padEnd(x.length, '0');
+}
+
+function readInterval(text, first, context) {
   const separator = matchAt(INTERVAL_RE, text, first.end);
   if (!separator) return null;
+  const word = separator[1]?.toLowerCase();
+  if (word === 'and' && !/\bbetween\s+$/i.test(context)) return null;
   const amount = matchAt(NEXT_AMOUNT_RE, text, first.end + separator[0].length);
   if (!amount) return null;
   const second = readQuantity(text, amount, first.prefix);
   const pressure = separator[0].trim() === '/';
   if (!second.unit || (pressure && (first.unit || second.unit !== 'mmHg'))) return null;
+  // "Limit 5 mg to 2 days" contains two independent quantities.
+  if (word && first.unit && canonicalUnit(first.unit)[0] !== canonicalUnit(second.unit)[0]) return null;
+  if (first.prefix && !second.prefix && second.unit === first.prefix) {
+    if (!first.power && second.power && !largerMagnitude(first.number, second.number)) first.power = second.power;
+    const bareCount = second.end === amount.index + amount[0].length;
+    if (word === 'to' && bareCount && matchAt(/\s+(?:vendors?|recipients?|users?|people)\b/iy, text, second.end)) return null;
+  }
 
   // Apply shared trailing units and rates to the first bound. Keep the ordered
   // pair in one key so two separate readings cannot ground a spliced reading.
@@ -328,10 +365,11 @@ function extractQuantities(text) {
   while ((amount = AMOUNT_RE.exec(s)) !== null) {
     const start = amount.index;
     if (start > 0 && /[A-Za-z0-9_.]/.test(s[start - 1])) continue;
-    if (IDENTIFIER_PREFIX_RE.test(s.slice(Math.max(0, start - 20), start))) continue;
+    const context = s.slice(Math.max(0, start - 20), start);
+    if (IDENTIFIER_PREFIX_RE.test(context)) continue;
 
     const first = readQuantity(s, amount);
-    const interval = readInterval(s, first);
+    const interval = readInterval(s, first, context);
     if (!interval && !first.unit) continue;
     const end = interval ? interval.end : first.end;
     AMOUNT_RE.lastIndex = end;
@@ -343,6 +381,7 @@ function extractQuantities(text) {
   }
   return found;
 }
+
 /**
  * Runs deterministic structural, quote-grounding, negation/carve-out preservation,
  * quantitative-fidelity, and placeholder verification on any (sourceText, draftText) pair.

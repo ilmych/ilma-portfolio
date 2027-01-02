@@ -1648,13 +1648,20 @@ test('DOC-02 checks both ordered bounds and both blood pressure readings', () =>
     ['10-20 mg', '5-20 mg'],
     ['10–20 mg', '10–30 mg'],
     ['10-20 mg', '20-10 mg'],
+    ['10-20 mg or 30-40 mg', '10-40 mg'],
+    ['5 mg loading, then 10-20 mg', '5-20 mg'],
+    ['10 TO 20 mg', '5 TO 20 mg'],
+    ['between 10 and 20 mg', 'between 5 and 20 mg'],
     ['3 to 5 business days', '1 to 5 business days'],
     ['3 to 5 business days', '3 to 5 calendar days'],
     ['2.5 to 5%', '2 to 5%'],
     ['$10,000–$25,000', '$11,000–$25,000'],
     ['$10k-$25k', '$10k-$26k'],
+    ['$10,000 and $25,000', '$10,000–$25,000'],
+    ['$1-2 million', '$1-$2M'],
     ['USD 10-20', 'USD 5-20'],
     ['USD 10-20', 'USD 10 to 20 EUR'],
+    ['USD 10', 'The fee USD 10 to 5 applies.'],
     ['10-20 USD', '5-20 USD'],
     ['120/80 mmHg', '140/80 mmHg'],
     ['120/80 mm Hg', '140/80 mm Hg'],
@@ -1664,9 +1671,14 @@ test('DOC-02 checks both ordered bounds and both blood pressure readings', () =>
     ['1-2 mg/kg', '1-2 mg'],
     ['1-2 mg/kg', '1 mg to 2 mg/kg'],
     ['1-2 mg/kg', '1 mg/kg to 2 mg'],
+    ['5-10 mg', '5-10 Mg'],
+    ['25-50 bps', '0.25-5%'],
   ]) {
     assertDoc02(source, draft, 'fail', 2);
   }
+  assertDoc02('10-20 mg', '20 mg', 'fail', 1);
+  const check = assertDoc02('Give 10-20 mg.', 'Give 5-20 mg.', 'fail', 2);
+  assert.deepEqual(check.evidence, ['Draft figure not in source: 5-20 mg', 'Source figures found: 10-20 mg']);
 });
 
 test('DOC-02 recognizes equivalent intervals with shared units, currency and rates', () => {
@@ -1674,17 +1686,27 @@ test('DOC-02 recognizes equivalent intervals with shared units, currency and rat
     ['10-20 mg', '10 to 20 mg'],
     ['10–20 mg', '10-20 mg'],
     ['10 - 20 mg', '10 mg to 20 mg'],
+    ['10mg-20mg', 'between 10 and 20 mg'],
+    ['10-20 mg', '10 TO 20 mg'],
+    ['2-3-day', '2 to 3 days'],
     ['3 to 5 business days', '3–5 business days'],
+    ['three (3) to five (5) business days', '3–5 Business Days'],
     ['2.5 to 5%', '2.50%-5%'],
     ['$10,000–$25,000', '$10k-$25k'],
+    ['$10-25k', '$10,000-$25,000'],
+    ['$1-2 million', '$1M to $2M'],
+    ['$500-1k', '$500 to $1,000'],
     ['USD 10-20', 'USD 10 to USD 20'],
     ['USD 10-20/month', 'USD 10 to 20 USD per month'],
     ['10-20 USD', 'USD 10–20'],
     ['120/80 mmHg', '120 / 80 mmHg'],
     ['120/80 mmHg', '120/80 mm Hg'],
     ['.5–1 g/dL', '500 to 1,000 mg/dL'],
+    ['500 mg to 1 g', '0.5-1 g'],
+    ['25-50 bps', '0.25-0.5%'],
     ['$100-$200/month', '$100 per month to $200 per month'],
     ['-5 to -3 mg', '-5–-3 mg'],
+    ['-5--2%', '-5 to -2%'],
   ]) {
     assertDoc02(source, draft, 'pass', 2);
     assertDoc02(draft, source, 'pass', 2);
@@ -1704,12 +1726,31 @@ test('DOC-02 keeps negative scalars signed and ignores identifiers and untyped n
   assertDoc02('-5.2% and -3 mg', '-5.2% -3 mg', 'pass', 2);
   assertDoc02('-5.2%', '2025 -5.2%', 'pass', 1);
   assertDoc02('Case 1 USD 50/hour', 'Case 1 USD 60/hour', 'fail', 1);
+  assertDoc02('-.5%', '−0.5 percent', 'pass', 1);
+  assertDoc02('$-100', '-$100', 'pass', 1);
+  assertDoc02('', '§ 4.2 days are counted from signing. See Sections 3-4 and CYP3A4.', 'skip', 0);
+  assertDoc02('30 days', 'Move from Phase 2 to 30 days of monitoring.', 'pass', 1);
+  assertDoc02('$500', 'Pay $500 to 3 vendors.', 'pass', 1);
+  assertDoc02('$3', 'Pay $3 to 5 vendors.', 'pass', 1);
+  assertDoc02('$500', 'Pay $500 to 3 people.', 'pass', 1);
+  assertDoc02('5 mg for 2 days', 'Limit 5 mg to 2 days.', 'pass', 2);
+  assertDoc02('5 mg', 'Limit 5 mg to 2 days.', 'fail', 2);
+  assertDoc02('5 mg', 'Give 5 mg per protocol.', 'pass', 1);
+  assertDoc02('$100', '$100 per the agreement.', 'pass', 1);
 });
 
 test('DOC-02 preserves each denominator and reports the full changed rate', () => {
   for (const [source, draft] of [
     ['5 mg/kg', '5 mg'],
+    ['5 mg PER kg', '5 mg'],
+    ['5-mg/kg', '5 mg'],
+    ['100 mg/m²', '100 mg'],
+    ['5 mg/kg/day/min/s/dose', '5 mg/kg/day/min/s'],
     ['5 mg/mL', '5 mg/dL'],
+    ['5 mg/5 mL', '5 mg'],
+    ['5 mg/5 mL', '5 mg/2 mL'],
+    ['3 g/24 hours', '3 g'],
+    ['60 mL/min/1.73 m2', '60 mL/min'],
     ['2 mcg/kg/min', '2 mcg/kg'],
     ['2 mcg/kg/min', '2 mcg/kg/hr'],
     ['5 mg/kg', '5 mg/kg/second'],
@@ -1722,6 +1763,7 @@ test('DOC-02 preserves each denominator and reports the full changed rate', () =
     ['50 mL/hr', '50 mL'],
     ['$100/month', '$100'],
     ['$100/month', '$100/year'],
+    ['$20/user/month', '$20/month'],
     ['USD 50/hour', 'USD 50/day'],
     ['5%/year', '5%'],
     ['5% per year', '5% per month'],
@@ -1735,22 +1777,38 @@ test('DOC-02 preserves each denominator and reports the full changed rate', () =
 test('DOC-02 accepts equivalent rate spellings and exact metric and basis point conversions', () => {
   for (const [source, draft] of [
     ['$100/month', '$100 per month'],
+    ['$100/mo', '$100 per month'],
+    ['$20/user/month', '$20 per user per month'],
     ['USD 50/hour', 'USD 50 per hr'],
     ['5%/year', '5 percent per year'],
+    ['5%/yr', '5% per annum'],
     ['50 mL/hr', '50 mL/h'],
     ['50 mL/sec', '50 mL per second'],
     ['2 mcg/kg/min', '2 µg / kg / minute'],
+    ['5 mg/kg', '5 mg  /  kg'],
+    ['100 mg/m²', '100 mg/m2'],
+    ['3 g/24 hours', '3000 mg per 24 hrs'],
+    ['1 g/100 mL', '1000 mg/dL'],
+    ['60 mL/min/1.73 m2', '60 mL/min/1.730m²'],
     ['1,000 mg', '1 g'],
     ['0.5 g', '500 mg'],
     ['1,000 mcg', '1 mg'],
     ['50 µg', '50 mcg'],
+    ['50 μg', '50 mcg'],
+    ['500 milligrams', '0.5 grams'],
     ['50 ug', '.05 mg'],
     ['1,000 mL', '1 L'],
     ['100 mL', '1 dL'],
+    ['500 µL', '0.5 mL'],
     ['50 bps', '0.5%'],
+    ['50 BPS', '0.5%'],
     ['100 bps', '1%'],
+    ['25 basis points', '0.25%'],
     ['-50 bps/year', '-.5% per year'],
     ['1 g/dL', '1,000 mg/dL'],
+    ['10 mg/dL', '100 mg/L'],
+    ['1 g/L', '1 mg/mL'],
+    ['0 mg', '0.000 g'],
     ['0.125 mg/kg', '125 mcg/kg'],
   ]) {
     assertDoc02(source, draft, 'pass', 1);
@@ -1761,10 +1819,20 @@ test('DOC-02 accepts equivalent rate spellings and exact metric and basis point 
 test('DOC-02 keeps SI case, scale, currency and exact decimal differences', () => {
   for (const [source, draft] of [
     ['5 mg', '5 Mg'],
+    ['5 mg', '5 MG'],
     ['5 mL', '5 ML'],
+    ['5 mL', '5 Ml'],
     ['5 mg/mL', '5 mg/ML'],
+    ['5 mmol/L', '5 Mmol/L'],
+    ['5 mEq/L', '5 MEq/L'],
+    ['5 mHz', '5 MHz'],
+    ['5 mW', '5 MW'],
+    ['5 mV', '5 MV'],
+    ['5 mPa', '5 MPa'],
     ['1 mg', '1 mcg'],
     ['1 L', '1 dL'],
+    ['1 g/dL', '1,000 mg/L'],
+    ['1 mg/kg', '1000 mcg'],
     ['50 bps', '50%'],
     ['USD 50/hour', 'EUR 50/hour'],
     ['1 g', '1000.0000000001 mg'],
@@ -1777,6 +1845,8 @@ test('DOC-02 keeps SI case, scale, currency and exact decimal differences', () =
 
 test('DOC-02 scans large mixed documents and long unitless digit runs in linear time', () => {
   const row = 'Section 4.2: CYP3A4, 10–20 mg/kg, 120/80 mmHg, $100/month, 50 bps. ';
+  const equivalent = '10 to 20 mg per kg, 120 / 80 mm Hg, $100 per month, 0.5%. ';
+  assertDoc02(row.repeat(1024), equivalent.repeat(1024), 'pass', 6 * 1024);
   const scan = (n) => {
     const text = row.repeat(n) + '9'.repeat(64 * n) + 'x. ';
     assert.ok(text.length >= 50 * 1024);
@@ -1788,6 +1858,27 @@ test('DOC-02 scans large mixed documents and long unitless digit runs in linear 
   const small = Math.min(scan(512), scan(512), scan(512));
   const large = Math.min(scan(2048), scan(2048), scan(2048));
   assert.ok(large < small * 9 + 15, `DOC-02 at 4x size took ${large} ms vs ${small} ms`);
+});
+
+test('DOC-02 scans adversarial 64 KiB inputs through the final figure', () => {
+  const limit = process.env.CI ? 1400 : 400;
+  for (const [label, prefix, count] of [
+    ['grouped digits', '1' + ',000'.repeat(16384), 0],
+    ['dash chain', '1-'.repeat(32768), 0],
+    ['slash chain', '1/'.repeat(32768), 0],
+    ['unit spacing', '1 mg' + ' '.repeat(65536) + 'x', 1],
+    ['compound rate', '1 mg' + '/kg'.repeat(22000), 1],
+    ['distinct ranges', Array.from({ length: 5000 }, (_, i) => `${i}-${i + 1} mg/kg`).join(' '), 10000],
+  ]) {
+    assert.ok(prefix.length >= 65536, label);
+    const source = prefix + '; 25-50 bps';
+    const draft = prefix + '; 24-50 bps';
+    const start = performance.now();
+    const check = assertDoc02(source, draft, 'fail', count + 2);
+    const elapsed = performance.now() - start;
+    assert.deepEqual(check.evidence.slice(0, -1), ['Draft figure not in source: 24-50 bps']);
+    assert.ok(elapsed < limit, `${label} took ${elapsed.toFixed(1)} ms`);
+  }
 });
 
 test('Public copy hygiene, safe-DOM, and privacy checks', () => {
