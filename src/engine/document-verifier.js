@@ -202,6 +202,7 @@ const SPELLED_PAREN_NUM_RE =
 // Always consume a complete number, even when its unit is missing. Sticky matches
 // then read only at the cursor, so a failed suffix cannot retry every digit.
 const ISO_CURRENCY = 'USD|EUR|GBP|CAD|AUD|CHF|JPY|CNY|INR|SGD|HKD|SEK|NOK|DKK|NZD|MXN|BRL|ZAR';
+const ISO_CURRENCY_SET = new Set(ISO_CURRENCY.split('|'));
 const DECIMAL = /\d+(?:,\d{3})*(?:\.\d+)?|\.\d+/;
 // A currency sign can follow a unary minus, but the hyphen in "sub-$500" belongs to the word.
 const AMOUNT_RE = new RegExp(
@@ -211,6 +212,12 @@ const AMOUNT_RE = new RegExp(
 const NEXT_AMOUNT_RE = new RegExp(AMOUNT_RE.source, 'y');
 // A minus attached only to the next value is its sign (e.g. "2025 -5.2%").
 const INTERVAL_RE = /(?:-\s*|\s+-\s+|\s*[–/]\s*|\s+(to|and)\s+)/iy;
+const BETWEEN_CONTEXT_RE =
+  /\bbetween\s+(?:(?:about|approx\.?|approximately|around|roughly|nearly|almost|at\s+least|at\s+most|over|under|up\s+to)\s+)?$/i;
+const SCHEDULE_LABEL_RE = /\b(?:day|week|month|quarter|year)\s+$/i;
+const FREQUENCY_PHRASE_RE = /\b(?:a|per|each|every)\s+(?:day|week|month|quarter|year)\s+$/i;
+const YEAR_CONTEXT_RE =
+  /\b(?:in|during|since|until)\s+(?:(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s+)?$/i;
 const MULTIPLIER_RE = /\s*(thousand|million|billion|[kKMB])\b/y;
 const MULTIPLIER_POWER = { thousand: 3, k: 3, K: 3, million: 6, M: 6, billion: 9, B: 9 };
 
@@ -219,6 +226,7 @@ const WORD_UNIT = /(?:(?:business|calendar)[\s-]+)?day|week|month|year|hour|hr|m
 const MEASURE = /[mMkK][gG]|mcg|[uµμ]g|g|ng|[mM][lL]|[µμ]L|L|dL|cm|mm\s*Hg|mm|km|ms|units?|IU|[mM]Eq|bpm|bps|BPS|[mkM]?Hz|[mkM][WV]|[mM]?mol|[mkM]?Pa/;
 // Give a following amount priority over a trailing ISO code ("Case 1 USD 50").
 const ISO_SUFFIX = String.raw`(?:${ISO_CURRENCY})(?!\s+[-−]?(?:\d|\.\d))`;
+const ISO_SUFFIX_RE = new RegExp(String.raw`(?:\s*|-)(${ISO_SUFFIX})(?!\w)`, 'y');
 const SYMBOL_RE = new RegExp(String.raw`(?:\s*|-)(${MEASURE.source}|${ISO_SUFFIX}|%)(?!\w)`, 'y');
 const WORD_RE = new RegExp(String.raw`[\s-]+(${WORD_UNIT.source})s?\b`, 'iy');
 const RATE_RE = /(?:\s*\/\s*|\s+per\s+)/iy;
@@ -302,6 +310,10 @@ function readUnit(text, index, rate = '') {
   return { unit: UNIT_ALIASES[name] || name, end: index + match[0].length };
 }
 
+function isCurrencyUnit(unit) {
+  return Boolean(unit && (/^[$€£¥]$/.test(unit) || ISO_CURRENCY_SET.has(unit)));
+}
+
 function readQuantity(text, amount, inheritedCurrency = '') {
   const [, sign, prefix, value] = amount;
   const number = sign ? sign + value : value;
@@ -309,6 +321,8 @@ function readQuantity(text, amount, inheritedCurrency = '') {
   const suffix = !prefix && readUnit(text, end);
   let unit = prefix || inheritedCurrency;
   let power = 0;
+  let pendingPower = 0;
+  let pendingEnd = 0;
   if (suffix) {
     unit = suffix.unit;
     end = suffix.end;
@@ -318,12 +332,30 @@ function readQuantity(text, amount, inheritedCurrency = '') {
       power = MULTIPLIER_POWER[multiplier[1]];
       end += multiplier[0].length;
     }
+  } else {
+    const multiplier = matchAt(MULTIPLIER_RE, text, end);
+    if (multiplier) {
+      const multEnd = end + multiplier[0].length;
+      const iso = matchAt(ISO_SUFFIX_RE, text, multEnd);
+      if (iso) {
+        unit = iso[1];
+        power = MULTIPLIER_POWER[multiplier[1]];
+        end = iso.index + iso[0].length;
+      } else {
+        // Hold bare scale words (e.g. "10k" in "10k-20k USD") until an interval supplies currency.
+        pendingPower = MULTIPLIER_POWER[multiplier[1]];
+        pendingEnd = multEnd;
+      }
+    }
   }
 
   const denominators = [];
   let rate;
   while (unit && (rate = matchAt(RATE_RE, text, end))) {
     const start = end + rate[0].length;
+    // Keep slash-separated currency prices such as "USD 100/EUR 90" independent.
+    const nextCurrencyAmount = matchAt(NEXT_AMOUNT_RE, text, start);
+    if (nextCurrencyAmount?.[2]) break;
     const factor = matchAt(RATE_FACTOR_RE, text, start);
     const part = readUnit(text, start + (factor ? factor[0].length : 0), rate[0]);
     // Keep lists of separate strengths such as "5 mg/10 mg" independent.
@@ -331,7 +363,7 @@ function readQuantity(text, amount, inheritedCurrency = '') {
     denominators.push({ unit: part.unit, factor: factor?.[1] });
     end = part.end;
   }
-  return { number, unit, prefix, power, denominators, end };
+  return { number, unit, prefix, power, pendingPower, pendingEnd, denominators, end };
 }
 
 // A single trailing multiplier can apply to both bounds ($10-25k), but a
@@ -342,37 +374,146 @@ function largerMagnitude(left, right) {
   return a !== b ? a > b : x.padEnd(y.length, '0') > y.padEnd(x.length, '0');
 }
 
-function readInterval(text, first, context) {
-  const separator = matchAt(INTERVAL_RE, text, first.end);
-  if (!separator) return null;
-  const word = separator[1]?.toLowerCase();
-  if (word === 'and' && !/\bbetween\s+$/i.test(context)) return null;
-  // In "week 2 – 10 mg" and "in 2024 to 5%", leave the typed figure for the next scan.
-  if (!first.unit && (word === 'to' || /^\s+[-–]/.test(separator[0]))) {
-    if (/\b(?:day|week|month|quarter|year)\s+$/i.test(context)) return null;
-    if (/^(?:19|20)\d{2}$/.test(first.number) && /\b(?:in|during|since|until)\s+$/i.test(context)) return null;
+function isIsoDateTriplet(items, seps) {
+  if (items.length !== 3 || seps.length !== 2) return false;
+  if (seps.some((s) => s.trim() !== '-')) return false;
+  if (items.some((it) => it.unit || it.pendingPower)) return false;
+  return (
+    /^(?:19|20)\d{2}$/.test(items[0].number) &&
+    /^(?:0[1-9]|1[0-2])$/.test(items[1].number) &&
+    /^(?:0[1-9]|[12]\d|3[01])$/.test(items[2].number)
+  );
+}
+
+function matchIntervalSep(text, item) {
+  const direct = matchAt(INTERVAL_RE, text, item.end);
+  if (direct) return { sep: direct, usedPending: false };
+  if (!item.unit && item.pendingEnd) {
+    const afterPending = matchAt(INTERVAL_RE, text, item.pendingEnd);
+    if (afterPending) return { sep: afterPending, usedPending: true };
   }
-  const amount = matchAt(NEXT_AMOUNT_RE, text, first.end + separator[0].length);
-  if (!amount) return null;
-  const second = readQuantity(text, amount, first.prefix);
-  const pressure = separator[0].trim() === '/';
-  if (!second.unit || (pressure && (first.unit || second.unit !== 'mmHg'))) return null;
-  // "Limit 5 mg to 2 days" contains two independent quantities.
-  if (word && first.unit && canonicalUnit(first.unit)[0] !== canonicalUnit(second.unit)[0]) return null;
-  if (first.prefix && !second.prefix && second.unit === first.prefix) {
-    if (!first.power && second.power && !largerMagnitude(first.number, second.number)) first.power = second.power;
-    const bareCount = second.end === amount.index + amount[0].length;
-    if (word === 'to' && bareCount && matchAt(RECIPIENT_RE, text, second.end)) return null;
+  return null;
+}
+
+function readInterval(text, first, context) {
+  const firstLink = matchIntervalSep(text, first);
+  if (!firstLink) return null;
+  const separator = firstLink.sep;
+  const firstWord = separator[1]?.toLowerCase();
+  if (firstWord === 'and' && !BETWEEN_CONTEXT_RE.test(context)) return null;
+  // In "week 2 – 10 mg" and "in June 2024 to 5%", leave the typed figure for the next scan.
+  if (!first.unit && (firstWord === 'to' || /^\s+[-–]/.test(separator[0]))) {
+    if (SCHEDULE_LABEL_RE.test(context) && !FREQUENCY_PHRASE_RE.test(context)) return null;
+    if (/^(?:19|20)\d{2}$/.test(first.number) && YEAR_CONTEXT_RE.test(context)) return null;
   }
 
-  // Apply shared trailing units and rates to the first bound. Keep the ordered
-  // pair in one key so two separate readings cannot ground a spliced reading.
-  if (!first.unit || first.prefix) {
-    first.unit ||= second.unit;
-    if (!first.denominators.length) first.denominators = second.denominators;
+  const pressure = separator[0].trim() === '/';
+  const isAnd = firstWord === 'and';
+  const items = [first];
+  const seps = [];
+  let lastTypedLen = first.unit ? 1 : 0;
+  let usedPending = firstLink.usedPending;
+  let curSep = separator;
+
+  while (curSep) {
+    const nextAmount = matchAt(NEXT_AMOUNT_RE, text, curSep.index + curSep[0].length);
+    if (!nextAmount) break;
+    const next = readQuantity(text, nextAmount, first.prefix);
+    const word = curSep[1]?.toLowerCase();
+
+    // Stop before a recipient count attached via "to" (e.g. "$500 to 5k vendors", "$10-25k to 5k vendors").
+    if (
+      first.prefix &&
+      !next.prefix &&
+      next.unit === first.prefix &&
+      !next.denominators.length &&
+      word === 'to' &&
+      matchAt(RECIPIENT_RE, text, next.end)
+    ) {
+      break;
+    }
+
+    // Stop before a mismatched unit on a subsequent link (e.g. "10 mg - 20 mg - 5 days").
+    if (
+      items.length >= 2 &&
+      next.unit &&
+      items[items.length - 1].unit &&
+      canonicalUnit(items[items.length - 1].unit)[0] !== canonicalUnit(next.unit)[0]
+    ) {
+      break;
+    }
+
+    items.push(next);
+    seps.push(curSep[0]);
+    if (next.unit) lastTypedLen = items.length;
+
+    if (pressure || isAnd) break;
+    // Never swallow an ISO date (2026-01-02) into a following "to 5 mg".
+    if (isIsoDateTriplet(items, seps)) {
+      return { skipTo: next.end };
+    }
+
+    const nextLink = matchIntervalSep(text, next);
+    if (!nextLink) break;
+    const nextWord = nextLink.sep[1]?.toLowerCase();
+    const nextPressure = nextLink.sep[0].trim() === '/';
+    if (nextPressure || nextWord === 'and') break;
+    if (next.unit) {
+      const peekAmt = matchAt(NEXT_AMOUNT_RE, text, nextLink.sep.index + nextLink.sep[0].length);
+      if (!peekAmt) break;
+      const peekQty = readQuantity(text, peekAmt, first.prefix);
+      if (peekQty.unit && canonicalUnit(next.unit)[0] !== canonicalUnit(peekQty.unit)[0]) break;
+    }
+    usedPending = usedPending || nextLink.usedPending;
+    curSep = nextLink.sep;
   }
-  const norm = `${normalizeQuantity(first)} ${pressure ? '/' : 'to'} ${normalizeQuantity(second)}`;
-  return { norm, end: second.end };
+
+  if (items.length >= 2 && !items[items.length - 1].unit) {
+    if (lastTypedLen >= 2) {
+      items.length = lastTypedLen;
+    } else if (lastTypedLen === 1) {
+      return null;
+    } else {
+      return { skipTo: items[items.length - 1].end };
+    }
+  }
+  if (items.length < 2) return null;
+  const last = items[items.length - 1];
+  if (pressure && (first.unit || last.unit !== 'mmHg')) return null;
+  if (usedPending && !isCurrencyUnit(last.unit)) {
+    return first.unit ? null : { skipTo: last.end };
+  }
+  // "Limit 5 mg to 2 days" contains two independent quantities.
+  if (firstWord && first.unit && canonicalUnit(first.unit)[0] !== canonicalUnit(last.unit)[0]) return null;
+
+  // Reject "$500 to 3 vendors", "$500 to 5k vendors", and "$500 to 5 thousand users" BEFORE scaling first.
+  const allTailInherited =
+    Boolean(first.prefix) &&
+    items.slice(1).every((it) => !it.prefix && it.unit === first.prefix && !it.denominators.length);
+  if (allTailInherited && firstWord === 'to' && matchAt(RECIPIENT_RE, text, last.end)) {
+    return null;
+  }
+
+  // Apply shared trailing units, rates, and currency multipliers across earlier chain bounds.
+  const currencyTail = isCurrencyUnit(last.unit);
+  for (let i = 0; i < items.length - 1; i += 1) {
+    const item = items[i];
+    const shareScale = !last.prefix && currencyTail && (!item.unit || item.unit === last.unit);
+    if (currencyTail) {
+      if (!item.power && item.pendingPower) {
+        item.power = item.pendingPower;
+      } else if (shareScale && !item.power && last.power && !largerMagnitude(item.number, last.number)) {
+        item.power = last.power;
+      }
+    }
+    if (!item.unit || item.prefix) {
+      item.unit ||= last.unit;
+      if (!item.denominators.length) item.denominators = last.denominators;
+    }
+  }
+
+  const norm = items.map(normalizeQuantity).join(pressure ? ' / ' : ' to ');
+  return { norm, end: last.end, count: items.length };
 }
 
 function extractQuantities(text) {
@@ -383,18 +524,22 @@ function extractQuantities(text) {
   while ((amount = AMOUNT_RE.exec(s)) !== null) {
     const start = amount.index;
     if (start > 0 && /[A-Za-z0-9_.]/.test(s[start - 1])) continue;
-    const context = s.slice(Math.max(0, start - 20), start);
+    const context = s.slice(Math.max(0, start - 40), start);
     if (!amount[2] && IDENTIFIER_PREFIX_RE.test(context)) continue;
 
     const first = readQuantity(s, amount);
     const interval = readInterval(s, first, context);
+    if (interval?.skipTo) {
+      AMOUNT_RE.lastIndex = interval.skipTo;
+      continue;
+    }
     if (!interval && !first.unit) continue;
     const end = interval ? interval.end : first.end;
     AMOUNT_RE.lastIndex = end;
     found.push({
       raw: s.slice(start, end),
       norm: interval ? interval.norm : normalizeQuantity(first),
-      count: interval ? 2 : 1,
+      count: interval ? interval.count : 1,
     });
   }
   return found;

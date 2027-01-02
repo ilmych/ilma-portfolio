@@ -1757,6 +1757,57 @@ test('DOC-02 separates schedule labels, years and recipient counts from quantita
   assertDoc02('Week 2 – 10 to 20 mg', '10-20 mg', 'pass', 2);
   assertDoc02('Pay $10 to 25 per month.', '$10-$25/month', 'pass', 2);
   assertDoc02('Rates rose in 2024 to 5%.', 'Rates rose in 2024 to 6%.', 'fail', 1);
+  assertDoc02('Rates rose in June 2024 to 5%.', '5%', 'pass', 1);
+  assertDoc02('Take twice a day 5 to 10 mg', 'Take twice a day 1 to 10 mg', 'fail', 2);
+  assertDoc02('Take twice a day 5 to 10 mg', '5-10 mg', 'pass', 2);
+  assertDoc02('USD 100/EUR 90', 'USD 100/EUR 95', 'fail', 2);
+  assertDoc02('USD 100/EUR 90', 'USD 100 and EUR 90', 'pass', 2);
+  // Scaled recipient counts must not become currency intervals or rescale the first amount.
+  for (const [text, scalar, invented] of [
+    ['Pay $500 to 5k vendors.', 'Pay $500.', '$500-$5,000'],
+    ['Distribute $500 to 5 thousand users.', 'Distribute $500.', '$500-$5,000'],
+    ['Pay $50 to 5k vendors.', 'Pay $50.', '$50,000'],
+    ['Pay $500 to 10-20 vendors.', 'Pay $500.', '$500-$20'],
+  ]) {
+    assertDoc02(text, scalar, 'pass', 1);
+    assertDoc02(scalar, text, 'pass', 1);
+    assertDoc02(text, invented, 'fail', invented.includes('-') ? 2 : 1);
+  }
+  assertDoc02('Pay $10-25k to 5k vendors.', '$10,000-$25,000', 'pass', 2);
+  assertDoc02('Give 5-10 mg - 20 - 30.', '5-10 mg', 'pass', 2);
+  assertDoc02('Give 5-10 mg - 20 - 30.', '1-10 mg', 'fail', 2);
+});
+
+test('DOC-02 preserves dose chains, suffix currency magnitudes, and hedged between-ranges', () => {
+  // Multi-step dose titration chains keep every dose bound visible.
+  assertDoc02('Titrate 5-10-20 mg daily.', 'Titrate 1-10-20 mg daily.', 'fail', 3);
+  assertDoc02('Titrate 5-10-20 mg daily.', 'Titrate 5-15-20 mg daily.', 'fail', 3);
+  assertDoc02('Titrate 5 to 10 to 20 mg daily.', 'Titrate 1 to 10 to 20 mg daily.', 'fail', 3);
+  assertDoc02('Titrate 5-10-20 mg daily.', 'Titrate 5 to 10 to 20 mg daily.', 'pass', 3);
+  assertDoc02('Titrate 5 mg - 10 - 20 mg daily.', 'Titrate 5-10-20 mg daily.', 'pass', 3);
+  assertDoc02('Budget $10-$20-$50k.', 'Budget $5-$20-$50k.', 'fail', 3);
+  assertDoc02('Budget $10-20-50k.', 'Budget $10k-$20k-$50k.', 'pass', 3);
+  // ISO dates before "to <qty>" stay excluded.
+  assertDoc02('Effective 2026-01-02 to 5 mg.', '5 mg', 'pass', 1);
+  assertDoc02('Effective 2026-01-02 to 5 mg.', '10 mg', 'fail', 1);
+  // Suffix currency magnitudes (single and ranged).
+  assertDoc02('Limit is 20 million USD.', 'Limit is 5 million USD.', 'fail', 1);
+  assertDoc02('Limit is 20 million USD.', 'Limit is USD 20,000,000.', 'pass', 1);
+  assertDoc02('Cap is 5 billion EUR.', 'Cap is 2 billion EUR.', 'fail', 1);
+  assertDoc02('Cap is 5 billion EUR.', 'Cap is EUR 5B.', 'pass', 1);
+  assertDoc02('Threshold is 20k USD.', 'Threshold is 50k USD.', 'fail', 1);
+  assertDoc02('Threshold is 20k USD.', 'Threshold is USD 20,000.', 'pass', 1);
+  assertDoc02('Budget 10-20 million USD.', 'Budget 5-20 million USD.', 'fail', 2);
+  assertDoc02('Budget 10-20 million USD.', 'Budget USD 10M-20M.', 'pass', 2);
+  assertDoc02('Budget 10k-20k USD.', 'Budget 5k-20k USD.', 'fail', 2);
+  assertDoc02('Budget 10k-20k USD.', 'Budget USD 10,000 to USD 20,000.', 'pass', 2);
+  assertDoc02('20k runners finished.', '50k runners finished.', 'skip', 0);
+  // Hedged "between ... and ..." ranges still capture the lower bound.
+  assertDoc02('Give between about 10 and 20 mg.', 'Give between about 5 and 20 mg.', 'fail', 2);
+  assertDoc02('Give between approximately 10 and 20 mg.', 'Give between approximately 5 and 20 mg.', 'fail', 2);
+  assertDoc02('Give between about 10 and 20 mg.', 'Give 10-20 mg.', 'pass', 2);
+  assertDoc02('Give between approximately 10 and 20 mg.', 'Give 10 to 20 mg.', 'pass', 2);
+  assertDoc02('Cap between roughly $10,000 and $25,000.', 'Cap between roughly $5,000 and $25,000.', 'fail', 2);
 });
 
 test('DOC-02 distinguishes a word hyphen from a signed currency amount', () => {
